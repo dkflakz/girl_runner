@@ -322,8 +322,12 @@
             grid-template-columns: repeat(3, 1fr);
         }
 
+        .selector-grid.stages {
+            grid-template-columns: repeat(5, 1fr);
+        }
+
         @media (max-width: 560px) {
-            .selector-grid { grid-template-columns: repeat(2, 1fr); }
+            .selector-grid, .selector-grid.stages { grid-template-columns: repeat(2, 1fr); }
         }
 
         .select-card {
@@ -528,18 +532,46 @@
             </div>
 
             <div class="section-label">🗺️ 스테이지 선택</div>
-            <div class="selector-grid three" id="stage-grid">
+            <div class="selector-grid stages" id="stage-grid">
                 <button class="select-card active" data-stage="1">
                     <div class="select-title">🌸 S1 벚꽃 등굣길</div>
-                    <div class="select-desc">목표 900m</div>
+                    <div class="select-desc">목표 1,800m · 1.0배</div>
                 </button>
                 <button class="select-card" data-stage="2">
                     <div class="select-title">🌃 S2 네온 밤거리</div>
-                    <div class="select-desc">목표 1,300m · 1.2배</div>
+                    <div class="select-desc">목표 2,600m · 1.2배</div>
                 </button>
                 <button class="select-card" data-stage="3">
                     <div class="select-title">☁️ S3 하늘 공원</div>
-                    <div class="select-desc">목표 1,700m · 1.5배</div>
+                    <div class="select-desc">목표 3,400m · 1.5배</div>
+                </button>
+                <button class="select-card" data-stage="4">
+                    <div class="select-title">🌅 S4 노을 해변</div>
+                    <div class="select-desc">목표 4,200m · 1.7배</div>
+                </button>
+                <button class="select-card" data-stage="5">
+                    <div class="select-title">🍁 S5 단풍 숲길</div>
+                    <div class="select-desc">목표 5,000m · 2.0배</div>
+                </button>
+                <button class="select-card" data-stage="6">
+                    <div class="select-title">❄️ S6 설원 마을</div>
+                    <div class="select-desc">목표 5,800m · 2.2배</div>
+                </button>
+                <button class="select-card" data-stage="7">
+                    <div class="select-title">🍭 S7 캔디랜드</div>
+                    <div class="select-desc">목표 6,600m · 2.5배</div>
+                </button>
+                <button class="select-card" data-stage="8">
+                    <div class="select-title">🌌 S8 별빛 호수</div>
+                    <div class="select-desc">목표 7,400m · 2.7배</div>
+                </button>
+                <button class="select-card" data-stage="9">
+                    <div class="select-title">🪐 S9 우주 정거장</div>
+                    <div class="select-desc">목표 8,200m · 3.0배</div>
+                </button>
+                <button class="select-card" data-stage="10">
+                    <div class="select-title">🌈 S10 무지개 정상</div>
+                    <div class="select-desc">목표 9,000m · 3.2배</div>
                 </button>
             </div>
 
@@ -780,9 +812,16 @@ const CHARACTERS = {
 };
 
 const STAGE_CONFIG = {
-    1: { name: '벚꽃 등굣길', goalMeters: 900,  icon: '🌸', scoreMult: 1.0 },
-    2: { name: '네온 밤거리', goalMeters: 1300, icon: '🌃', scoreMult: 1.2 },
-    3: { name: '하늘 공원',   goalMeters: 1700, icon: '☁️', scoreMult: 1.5 }
+    1:  { name: '벚꽃 등굣길', goalMeters: 1800, icon: '🌸', scoreMult: 1.0, bg: ['#fbcfe8', '#e0f2fe'] },
+    2:  { name: '네온 밤거리', goalMeters: 2600, icon: '🌃', scoreMult: 1.2, bg: ['#1e1b4b', '#312e81'] },
+    3:  { name: '하늘 공원',   goalMeters: 3400, icon: '☁️', scoreMult: 1.5, bg: ['#7dd3fc', '#f0f9ff'] },
+    4:  { name: '노을 해변',   goalMeters: 4200, icon: '🌅', scoreMult: 1.7, bg: ['#fdba74', '#fef08a'] },
+    5:  { name: '단풍 숲길',   goalMeters: 5000, icon: '🍁', scoreMult: 2.0, bg: ['#fca5a5', '#fed7aa'] },
+    6:  { name: '설원 마을',   goalMeters: 5800, icon: '❄️', scoreMult: 2.2, bg: ['#bae6fd', '#f8fafc'] },
+    7:  { name: '캔디랜드',    goalMeters: 6600, icon: '🍭', scoreMult: 2.5, bg: ['#f9a8d4', '#ddd6fe'] },
+    8:  { name: '별빛 호수',   goalMeters: 7400, icon: '🌌', scoreMult: 2.7, bg: ['#0f172a', '#1e3a8a'] },
+    9:  { name: '우주 정거장', goalMeters: 8200, icon: '🪐', scoreMult: 3.0, bg: ['#18181b', '#4c1d95'] },
+    10: { name: '무지개 정상', goalMeters: 9000, icon: '🌈', scoreMult: 3.2, bg: ['#c084fc', '#fde047'] }
 };
 
 const DIFF_CONFIG = {
@@ -1665,7 +1704,7 @@ class GirlRunGame {
         document.getElementById('resume-btn').addEventListener('click', () => this.resumeGame());
         document.getElementById('retry-btn').addEventListener('click', () => this.startGame(this.currentStage));
         document.getElementById('next-stage-btn').addEventListener('click', () => {
-            const next = this.currentStage < 3 ? this.currentStage + 1 : 1;
+            const next = this.currentStage < 10 ? this.currentStage + 1 : 1;
             this.selectedStage = next;
             this.startGame(next);
         });
@@ -1759,7 +1798,7 @@ class GirlRunGame {
         this.ui.clearStageName.textContent = `${s.icon} S${this.currentStage} ${s.name} 완주!`;
         this.ui.clearDist.textContent = `${Math.floor(this.distance / 10).toLocaleString()}m`;
         this.ui.clearScore.textContent = `${Math.floor(this.score).toLocaleString()}점`;
-        this.ui.nextStageBtn.textContent = this.currentStage < 3 ? '다음 스테이지 ▶' : 'S1부터 다시 ▶';
+        this.ui.nextStageBtn.textContent = this.currentStage < 10 ? '다음 스테이지 ▶' : 'S1부터 다시 ▶';
         this.ui.clearScreen.classList.remove('hidden');
     }
 
@@ -2225,20 +2264,19 @@ class GirlRunGame {
     drawBackground(ctx) {
         const w = this.width, h = this.height, gy = h - this.groundHeight;
         const grad = ctx.createLinearGradient(0, 0, 0, gy);
+        const st = STAGE_CONFIG[this.currentStage] || STAGE_CONFIG[1];
+        const bgColors = st.bg || ['#fbcfe8', '#e0f2fe'];
         if (this.isBonusTime) {
             grad.addColorStop(0, '#c084fc'); grad.addColorStop(1, '#38bdf8');
-        } else if (this.currentStage === 2) {
-            grad.addColorStop(0, '#1e1b4b'); grad.addColorStop(1, '#312e81');
-        } else if (this.currentStage === 3) {
-            grad.addColorStop(0, '#bae6fd'); grad.addColorStop(1, '#e0f2fe');
         } else {
-            grad.addColorStop(0, '#dbeafe'); grad.addColorStop(1, '#fce7f3');
+            grad.addColorStop(0, bgColors[0]); grad.addColorStop(1, bgColors[1]);
         }
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, w, h);
 
+        const isDarkStage = [2, 8, 9].includes(this.currentStage);
         // 원경 도시 실루엣
-        ctx.fillStyle = this.currentStage === 2 ? 'rgba(15,23,42,0.55)' : 'rgba(100,116,139,0.28)';
+        ctx.fillStyle = isDarkStage ? 'rgba(15,23,42,0.55)' : 'rgba(100,116,139,0.28)';
         for (let i = -1; i < 14; i++) {
             const bx = i * 110 - (this.bgScroll1 % 110);
             const bh = 85 + ((i * 37) % 4) * 32;
@@ -2246,7 +2284,7 @@ class GirlRunGame {
         }
 
         // 반투명 안개 오버레이 (배경 채도/대비 낮춰 전경 시인성 강화)
-        ctx.fillStyle = this.currentStage === 2 ? 'rgba(15,23,42,0.26)' : 'rgba(255,255,255,0.28)';
+        ctx.fillStyle = isDarkStage ? 'rgba(15,23,42,0.26)' : 'rgba(255,255,255,0.28)';
         ctx.fillRect(0, 0, w, gy);
 
         // S1 벚꽃잎
