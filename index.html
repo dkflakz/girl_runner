@@ -511,7 +511,7 @@
                 </button>
                 <button class="select-card" data-char="seoyeon">
                     <div class="char-portrait" style="background:#ede9fe;">
-                        <img src="assets/seoyeon_portrait.png" alt="서연" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                        <img src="assets/서연/seoyeon_portrait.png" alt="서연" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
                         <span style="display:none;">🦇</span>
                     </div>
                     <div class="select-title">서연 (고딕)</div>
@@ -519,7 +519,7 @@
                 </button>
                 <button class="select-card" data-char="minji">
                     <div class="char-portrait" style="background:#e0f2fe;">
-                        <img src="assets/minji_portrait.png" alt="민지" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                        <img src="assets/민지/minji_portrait.png" alt="민지" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
                         <span style="display:none;">⚡</span>
                     </div>
                     <div class="select-title">민지 (스포티)</div>
@@ -702,8 +702,39 @@ const CHARACTERS = {
         maxHp: 100, hpDrainMult: 0.95, maxJumps: 2, scoreMult: 1.05,
         startShield: true, smashBonus: 1.3, magnetRange: 0, healMult: 1.0, speedMult: 1.0,
         hair: '#0f172a', hairHi: '#475569', blazer: '#18181b', ribbon: '#7c3aed', skirt: '#27272a', eye: '#a78bfa',
-        portrait: 'assets/seoyeon_portrait.png',
-        sprite: 'assets/seoyeon_sprite.png',
+        portrait: 'assets/서연/seoyeon_portrait.png',
+        sprite: 'assets/서연/seoyeon_sprite.png',
+        runFrames: [
+            'assets/서연/달리기/달리기_1.png',
+            'assets/서연/달리기/달리기_2.png',
+            'assets/서연/달리기/달리기_3.png',
+            'assets/서연/달리기/달리기_4.png',
+            'assets/서연/달리기/달리기_5.png',
+            'assets/서연/달리기/달리기_6.png',
+            'assets/서연/달리기/달리기_7.png',
+            'assets/서연/달리기/달리기_8.png'
+        ],
+        jumpFrames: [
+            'assets/서연/점프/점프_1.png',
+            'assets/서연/점프/점프_2.png',
+            'assets/서연/점프/점프_3.png',
+            'assets/서연/점프/점프_4.png',
+            'assets/서연/점프/점프_5.png',
+            'assets/서연/점프/점프_6.png'
+        ],
+        slideFrames: [
+            'assets/서연/슬라이딩/슬라이딩_1.png',
+            'assets/서연/슬라이딩/슬라이딩_2.png',
+            'assets/서연/슬라이딩/슬라이딩_3.png',
+            'assets/서연/슬라이딩/슬라이딩_4.png',
+            'assets/서연/슬라이딩/슬라이딩_5.png',
+            'assets/서연/슬라이딩/슬라이딩_6.png'
+        ],
+        sprites: {
+            run: 'assets/서연/달리기.png',
+            jump: 'assets/서연/점프.png',
+            slide: 'assets/서연/슬라이딩.png'
+        },
         spriteFrames: 6
     },
     minji: {
@@ -711,8 +742,39 @@ const CHARACTERS = {
         maxHp: 100, hpDrainMult: 1.0, maxJumps: 2, scoreMult: 1.0,
         startShield: false, smashBonus: 1.0, magnetRange: 130, healMult: 1.3, speedMult: 1.08,
         hair: '#451a03', hairHi: '#d97706', blazer: '#0369a1', ribbon: '#38bdf8', skirt: '#0c4a6e', eye: '#22c55e',
-        portrait: 'assets/minji_portrait.png',
-        sprite: 'assets/minji_sprite.png',
+        portrait: 'assets/민지/minji_portrait.png',
+        sprite: 'assets/민지/minji_sprite.png',
+        runFrames: [
+            'assets/민지/달리기/달리기_1.png',
+            'assets/민지/달리기/달리기_2.png',
+            'assets/민지/달리기/달리기_3.png',
+            'assets/민지/달리기/달리기_4.png',
+            'assets/민지/달리기/달리기_5.png',
+            'assets/민지/달리기/달리기_6.png',
+            'assets/민지/달리기/달리기_7.png',
+            'assets/민지/달리기/달리기_8.png'
+        ],
+        jumpFrames: [
+            'assets/민지/점프/점프_1.png',
+            'assets/민지/점프/점프_2.png',
+            'assets/민지/점프/점프_3.png',
+            'assets/민지/점프/점프_4.png',
+            'assets/민지/점프/점프_5.png',
+            'assets/민지/점프/점프_6.png'
+        ],
+        slideFrames: [
+            'assets/민지/슬라이딩/슬라이딩_1.png',
+            'assets/민지/슬라이딩/슬라이딩_2.png',
+            'assets/민지/슬라이딩/슬라이딩_3.png',
+            'assets/민지/슬라이딩/슬라이딩_4.png',
+            'assets/민지/슬라이딩/슬라이딩_5.png',
+            'assets/민지/슬라이딩/슬라이딩_6.png'
+        ],
+        sprites: {
+            run: 'assets/민지/달리기.png',
+            jump: 'assets/민지/점프.png',
+            slide: 'assets/민지/슬라이딩.png'
+        },
         spriteFrames: 6
     }
 };
