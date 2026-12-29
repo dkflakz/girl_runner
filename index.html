@@ -272,11 +272,42 @@
             background: rgba(15, 23, 42, 0.78);
             backdrop-filter: blur(6px);
             display: flex;
-            align-items: center;
+            align-items: flex-start;
             justify-content: center;
             z-index: 30;
             padding: 16px;
             pointer-events: auto;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+        }
+
+        .modal-card {
+            background: linear-gradient(180deg, #ffffff, #f1f5f9);
+            border: 5px solid #334155;
+            border-radius: 28px;
+            padding: 24px 28px;
+            max-width: 640px;
+            width: 100%;
+            box-shadow: 0 12px 0 #1e293b, 0 24px 48px rgba(0,0,0,0.55);
+            text-align: center;
+            margin: auto;
+            max-height: 92vh;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+        }
+
+        .modal-card::-webkit-scrollbar {
+            width: 8px;
+        }
+        .modal-card::-webkit-scrollbar-track {
+            background: #e2e8f0;
+            border-radius: 8px;
+        }
+        .modal-card::-webkit-scrollbar-thumb {
+            background: #64748b;
+            border-radius: 8px;
         }
 
         .modal-card {
