@@ -1,0 +1,2360 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>소녀 달리기 - Girl Runner</title>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #141824;
+            font-family: 'Jua', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #game-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            max-width: 1280px;
+            max-height: 760px;
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65);
+            background: #1f2937;
+        }
+
+        @media (max-width: 768px) {
+            #game-wrapper {
+                max-width: 100%;
+                max-height: 100%;
+                border-radius: 0;
+            }
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        .ui-layer {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 14px 18px;
+        }
+
+        .hidden { display: none !important; }
+
+        /* 상단 HUD */
+        .hud-top {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .hud-row-1 {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .hp-container {
+            flex: 1;
+            min-width: 180px;
+            max-width: 380px;
+            height: 28px;
+            background: rgba(15, 23, 42, 0.8);
+            border: 2.5px solid rgba(255, 255, 255, 0.9);
+            border-radius: 18px;
+            padding: 3px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+        }
+
+        .hp-icon {
+            position: absolute;
+            left: -8px;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: #ef4444;
+            border: 2.5px solid #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            z-index: 2;
+        }
+
+        .hp-bar-fill {
+            height: 100%;
+            margin-left: 20px;
+            width: calc(100% - 20px);
+            border-radius: 14px;
+            background: linear-gradient(90deg, #ff5c8a, #ff9f43);
+            transition: width 0.08s linear;
+        }
+
+        .hp-text {
+            position: absolute;
+            right: 12px;
+            font-size: 13px;
+            color: #fff;
+            text-shadow: 1px 1px 2px #000;
+        }
+
+        .stats-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .stat-badge {
+            background: rgba(15, 23, 42, 0.72);
+            border: 2px solid rgba(255,255,255,0.75);
+            border-radius: 18px;
+            padding: 4px 12px;
+            color: #fff;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .stat-badge.score { color: #fde047; font-size: 19px; }
+        .stat-badge.stage { color: #7dd3fc; }
+
+        .top-controls {
+            display: flex;
+            gap: 6px;
+            pointer-events: auto;
+        }
+
+        .icon-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: 2.5px solid #fff;
+            background: linear-gradient(180deg, #6366f1, #4338ca);
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 3px 0 #312e81;
+        }
+
+        .icon-btn:active { transform: translateY(2px); }
+
+        .hud-row-2 {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .bonus-letters {
+            display: flex;
+            gap: 3px;
+            background: rgba(15, 23, 42, 0.65);
+            padding: 4px 8px;
+            border-radius: 12px;
+            border: 1.5px solid rgba(255,255,255,0.4);
+        }
+
+        .bonus-char {
+            width: 22px;
+            height: 24px;
+            border-radius: 6px;
+            background: rgba(255,255,255,0.14);
+            color: rgba(255,255,255,0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .bonus-char.collected {
+            background: linear-gradient(135deg, #38bdf8, #818cf8, #f472b6);
+            color: #fff;
+            transform: scale(1.1);
+            box-shadow: 0 0 8px rgba(255,255,255,0.8);
+        }
+
+        .active-buffs {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .buff-pill {
+            padding: 3px 10px;
+            border-radius: 14px;
+            color: #fff;
+            font-size: 13px;
+            border: 2px solid #fff;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+        }
+
+        .buff-pill.positive { background: #2563eb; }
+        .buff-pill.negative { background: #dc2626; }
+
+        /* 하단 버튼 */
+        .hud-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            width: 100%;
+        }
+
+        .action-btn {
+            pointer-events: auto;
+            width: 126px;
+            height: 70px;
+            border-radius: 22px;
+            border: 3.5px solid #fff;
+            color: #fff;
+            font-family: 'Jua', sans-serif;
+            font-size: 22px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 5px 0 rgba(0,0,0,0.4);
+            opacity: 0.9;
+        }
+
+        .action-btn:active, .action-btn.pressed {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(0,0,0,0.4);
+            opacity: 1;
+        }
+
+        .btn-jump { background: linear-gradient(180deg, #38bdf8, #2563eb); }
+        .btn-slide { background: linear-gradient(180deg, #fb7185, #e11d48); }
+        .btn-sub { font-size: 11px; opacity: 0.9; }
+
+        /* 모달 */
+        .modal-screen {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 30;
+            padding: 16px;
+            pointer-events: auto;
+        }
+
+        .modal-card {
+            background: linear-gradient(180deg, #ffffff, #f1f5f9);
+            border: 5px solid #334155;
+            border-radius: 28px;
+            padding: 24px 28px;
+            max-width: 640px;
+            width: 100%;
+            box-shadow: 0 12px 0 #1e293b, 0 24px 48px rgba(0,0,0,0.55);
+            text-align: center;
+            max-height: 94vh;
+            overflow-y: auto;
+        }
+
+        .game-title {
+            font-size: 38px;
+            color: #1e293b;
+            margin-bottom: 4px;
+        }
+
+        .game-subtitle {
+            font-size: 15px;
+            color: #475569;
+            margin-bottom: 14px;
+        }
+
+        .section-label {
+            font-size: 15px;
+            color: #334155;
+            text-align: left;
+            margin: 10px 0 6px;
+        }
+
+        .selector-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .selector-grid.three {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        @media (max-width: 560px) {
+            .selector-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        .select-card {
+            border: 3px solid #cbd5e1;
+            background: #f8fafc;
+            border-radius: 14px;
+            padding: 8px 6px;
+            cursor: pointer;
+            transition: transform 0.1s, border-color 0.15s, background 0.15s;
+            font-family: 'Jua', sans-serif;
+            color: #1e293b;
+        }
+
+        .select-card:hover { transform: translateY(-2px); }
+
+        .select-card.active {
+            border-color: #2563eb;
+            background: #dbeafe;
+            box-shadow: 0 0 0 2px rgba(37,99,235,0.25);
+        }
+
+        .select-title { font-size: 15px; font-weight: bold; }
+        .select-desc { font-size: 11px; color: #475569; margin-top: 2px; line-height: 1.25; }
+
+        .char-portrait {
+            width: 100%;
+            height: 175px;
+            border-radius: 14px;
+            margin: 0 auto 8px;
+            border: 2.5px solid #cbd5e1;
+            overflow: hidden;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            background: #e2e8f0;
+            font-size: 48px;
+            padding: 4px 2px 0;
+        }
+        .select-card.active .char-portrait {
+            border-color: #2563eb;
+        }
+        .char-portrait img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            object-position: center bottom;
+            transform-origin: center bottom;
+            transform: scale(1.22);
+            display: block;
+        }
+        @media (max-width: 560px) {
+            .char-portrait { height: 140px; }
+        }
+
+        .legend-row {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            font-size: 12px;
+            margin: 10px 0 14px;
+            flex-wrap: wrap;
+        }
+
+        .badge-dot {
+            display: inline-block;
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            margin-right: 4px;
+            vertical-align: middle;
+        }
+
+        .primary-btn {
+            background: linear-gradient(180deg, #3b82f6, #1d4ed8);
+            border: 3.5px solid #fff;
+            border-radius: 22px;
+            padding: 12px 24px;
+            font-family: 'Jua', sans-serif;
+            font-size: 22px;
+            color: #fff;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #1e3a8a;
+            width: 100%;
+        }
+
+        .primary-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #1e3a8a;
+        }
+
+        .secondary-btn {
+            background: linear-gradient(180deg, #f97316, #ea580c);
+            box-shadow: 0 5px 0 #9a3412;
+        }
+
+        .result-box {
+            background: #f8fafc;
+            border: 2.5px solid #cbd5e1;
+            border-radius: 16px;
+            padding: 12px 16px;
+            margin: 12px 0 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 18px;
+            color: #334155;
+        }
+
+        .result-val { font-weight: bold; color: #1d4ed8; }
+        .btn-stack { display: flex; flex-direction: column; gap: 10px; }
+    </style>
+</head>
+<body>
+
+<div id="game-wrapper">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- 인게임 HUD -->
+    <div id="hud-layer" class="ui-layer hidden">
+        <div class="hud-top">
+            <div class="hud-row-1">
+                <div class="hp-container">
+                    <div class="hp-icon">❤️</div>
+                    <div id="hp-bar-fill" class="hp-bar-fill"></div>
+                    <div id="hp-text" class="hp-text">100 / 100</div>
+                </div>
+
+                <div class="stats-group">
+                    <div id="stage-display" class="stat-badge stage">🌸 S1 · 0 / 900m</div>
+                    <div class="stat-badge score">⭐ <span id="score-display">0</span></div>
+                </div>
+
+                <div class="top-controls">
+                    <button id="sound-btn" class="icon-btn" title="소리 켜기/끄기">🔊</button>
+                    <button id="pause-btn" class="icon-btn" title="일시정지">⏸️</button>
+                </div>
+            </div>
+
+            <div class="hud-row-2">
+                <div id="bonus-letters" class="bonus-letters"></div>
+                <div id="active-buffs" class="active-buffs"></div>
+            </div>
+        </div>
+
+        <div class="hud-bottom">
+            <button id="btn-jump" class="action-btn btn-jump">
+                점프 ⬆️
+                <span class="btn-sub">Space / ↑</span>
+            </button>
+            <button id="btn-slide" class="action-btn btn-slide">
+                슬라이드 ⬇️
+                <span class="btn-sub">↓ 길게 누르기</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 시작 & 캐릭터/스테이지/난이도 선택 화면 -->
+    <div id="start-screen" class="modal-screen">
+        <div class="modal-card">
+            <div class="game-title">🎀 소녀 달리기</div>
+            <div class="game-subtitle">캐릭터, 스테이지, 난이도를 고르고 목표 거리까지 달려보세요!</div>
+
+            <div class="section-label">👧 캐릭터 선택</div>
+            <div class="selector-grid" id="char-grid">
+                <button class="select-card active" data-char="hana">
+                    <div class="char-portrait" style="background:#fce7f3;">
+                        <img src="assets/하나/hana_portrait.png" alt="하나" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                        <span style="display:none;">🎀</span>
+                    </div>
+                    <div class="select-title">하나 (교복)</div>
+                    <div class="select-desc">HP 110 · 감소 느림</div>
+                </button>
+                <button class="select-card" data-char="yuna">
+                    <div class="char-portrait" style="background:#fdf2f8;">
+                        <img src="assets/유나/yuna_portrait.png" alt="유나" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                        <span style="display:none;">🎤</span>
+                    </div>
+                    <div class="select-title">유나 (아이돌)</div>
+                    <div class="select-desc">3단 점프 · 점수 +20%</div>
+                </button>
+                <button class="select-card" data-char="seoyeon">
+                    <div class="char-portrait" style="background:#ede9fe;">
+                        <img src="assets/seoyeon_portrait.png" alt="서연" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                        <span style="display:none;">🦇</span>
+                    </div>
+                    <div class="select-title">서연 (고딕)</div>
+                    <div class="select-desc">보호막 1회 · 파괴 +30%</div>
+                </button>
+                <button class="select-card" data-char="minji">
+                    <div class="char-portrait" style="background:#e0f2fe;">
+                        <img src="assets/minji_portrait.png" alt="민지" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                        <span style="display:none;">⚡</span>
+                    </div>
+                    <div class="select-title">민지 (스포티)</div>
+                    <div class="select-desc">자석 범위 · 회복 +30%</div>
+                </button>
+            </div>
+
+            <div class="section-label">🗺️ 스테이지 선택</div>
+            <div class="selector-grid three" id="stage-grid">
+                <button class="select-card active" data-stage="1">
+                    <div class="select-title">🌸 S1 벚꽃 등굣길</div>
+                    <div class="select-desc">목표 900m</div>
+                </button>
+                <button class="select-card" data-stage="2">
+                    <div class="select-title">🌃 S2 네온 밤거리</div>
+                    <div class="select-desc">목표 1,300m · 1.2배</div>
+                </button>
+                <button class="select-card" data-stage="3">
+                    <div class="select-title">☁️ S3 하늘 공원</div>
+                    <div class="select-desc">목표 1,700m · 1.5배</div>
+                </button>
+            </div>
+
+            <div class="section-label">⚡ 난이도 선택</div>
+            <div class="selector-grid three" id="diff-grid">
+                <button class="select-card" data-diff="easy">
+                    <div class="select-title">쉬움</div>
+                    <div class="select-desc">여유로운 속도</div>
+                </button>
+                <button class="select-card active" data-diff="normal">
+                    <div class="select-title">보통</div>
+                    <div class="select-desc">경쾌한 기본 속도</div>
+                </button>
+                <button class="select-card" data-diff="hard">
+                    <div class="select-title">어려움</div>
+                    <div class="select-desc">고속 스릴 모드</div>
+                </button>
+            </div>
+
+            <div class="legend-row">
+                <span><span class="badge-dot" style="background:#2563eb;"></span>파란 배지: 긍정 아이템</span>
+                <span><span class="badge-dot" style="background:#dc2626;"></span>빨간 배지: 부정 아이템(감속/가벼운 점프)</span>
+                <span>🏆 최고 기록: <b id="start-best-score">0</b>점</span>
+            </div>
+
+            <button id="start-btn" class="primary-btn">달리기 시작!</button>
+        </div>
+    </div>
+
+    <!-- 일시정지 화면 -->
+    <div id="pause-screen" class="modal-screen hidden">
+        <div class="modal-card" style="max-width:400px;">
+            <div class="game-title">⏸️ 일시정지</div>
+            <div class="game-subtitle">잠시 숨을 고르는 중입니다.</div>
+            <div class="btn-stack">
+                <button id="resume-btn" class="primary-btn">계속 달리기</button>
+                <button id="char-select-pause-btn" class="primary-btn secondary-btn">처음부터 다시 (캐릭터 선택)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 스테이지 클리어 화면 -->
+    <div id="clear-screen" class="modal-screen hidden">
+        <div class="modal-card" style="max-width:440px;">
+            <div class="game-title">🎉 STAGE CLEAR!</div>
+            <div id="clear-stage-name" class="game-subtitle">S1 벚꽃 등굣길 완주!</div>
+            <div class="result-box">
+                <div class="result-row"><span>달성 거리</span><span id="clear-dist" class="result-val">0m</span></div>
+                <div class="result-row"><span>현재 점수</span><span id="clear-score" class="result-val">0점</span></div>
+            </div>
+            <div class="btn-stack">
+                <button id="next-stage-btn" class="primary-btn">다음 스테이지 ▶</button>
+                <button id="char-select-clear-btn" class="primary-btn secondary-btn">캐릭터 / 스테이지 선택</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 게임오버 화면 -->
+    <div id="gameover-screen" class="modal-screen hidden">
+        <div class="modal-card" style="max-width:440px;">
+            <div class="game-title">💫 완주 실패!</div>
+            <div class="game-subtitle">체력이 모두 소진되었어요.</div>
+            <div class="result-box">
+                <div class="result-row"><span>최종 점수</span><span id="final-score" class="result-val">0점</span></div>
+                <div class="result-row"><span>달린 거리</span><span id="final-dist" class="result-val">0m</span></div>
+                <div class="result-row"><span>최고 기록</span><span id="final-best" class="result-val">0점</span></div>
+            </div>
+            <div class="btn-stack">
+                <button id="retry-btn" class="primary-btn">이 스테이지 다시 도전 🔄</button>
+                <button id="char-select-over-btn" class="primary-btn secondary-btn">캐릭터 선택 👧</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const CHARACTERS = {
+    hana: {
+        name: '하나',
+        maxHp: 110, hpDrainMult: 0.85, maxJumps: 2, scoreMult: 1.0,
+        startShield: false, smashBonus: 1.0, magnetRange: 0, healMult: 1.0, speedMult: 1.0,
+        hair: '#2c1e2e', hairHi: '#6b4e71', blazer: '#1e293b', ribbon: '#be123c', skirt: '#334155', eye: '#38bdf8',
+        portrait: 'assets/하나/hana_portrait.png',
+        sprite: 'assets/하나/hana_sprite.png',
+        runFrames: [
+            'assets/하나/달리기/달리기_1.png',
+            'assets/하나/달리기/달리기_2.png',
+            'assets/하나/달리기/달리기_3.png',
+            'assets/하나/달리기/달리기_4.png',
+            'assets/하나/달리기/달리기_5.png',
+            'assets/하나/달리기/달리기_6.png',
+            'assets/하나/달리기/달리기_7.png',
+            'assets/하나/달리기/달리기_8.png'
+        ],
+        jumpFrames: [
+            'assets/하나/점프/점프_1.png',
+            'assets/하나/점프/점프_2.png',
+            'assets/하나/점프/점프_3.png',
+            'assets/하나/점프/점프_4.png',
+            'assets/하나/점프/점프_5.png',
+            'assets/하나/점프/점프_6.png'
+        ],
+        slideFrames: [
+            'assets/하나/슬라이딩/슬라이딩_1.png',
+            'assets/하나/슬라이딩/슬라이딩_2.png',
+            'assets/하나/슬라이딩/슬라이딩_3.png',
+            'assets/하나/슬라이딩/슬라이딩_4.png',
+            'assets/하나/슬라이딩/슬라이딩_5.png',
+            'assets/하나/슬라이딩/슬라이딩_6.png'
+        ],
+        sprites: {
+            run: 'assets/하나/달리기.png',
+            jump: 'assets/하나/점프.png',
+            slide: 'assets/하나/슬라이딩.png'
+        },
+        spriteFrames: 6
+    },
+    yuna: {
+        name: '유나',
+        maxHp: 100, hpDrainMult: 1.0, maxJumps: 3, scoreMult: 1.2,
+        startShield: false, smashBonus: 1.0, magnetRange: 0, healMult: 1.0, speedMult: 1.02,
+        hair: '#831843', hairHi: '#f472b6', blazer: '#9d174d', ribbon: '#fbbf24', skirt: '#be185d', eye: '#ec4899',
+        portrait: 'assets/유나/yuna_portrait.png',
+        sprite: 'assets/유나/yuna_sprite.png',
+        runFrames: [
+            'assets/유나/달리기/달리기_1.png',
+            'assets/유나/달리기/달리기_2.png',
+            'assets/유나/달리기/달리기_3.png',
+            'assets/유나/달리기/달리기_4.png',
+            'assets/유나/달리기/달리기_5.png',
+            'assets/유나/달리기/달리기_6.png',
+            'assets/유나/달리기/달리기_7.png',
+            'assets/유나/달리기/달리기_8.png'
+        ],
+        jumpFrames: [
+            'assets/유나/점프/점프_1.png',
+            'assets/유나/점프/점프_2.png',
+            'assets/유나/점프/점프_3.png',
+            'assets/유나/점프/점프_4.png',
+            'assets/유나/점프/점프_5.png',
+            'assets/유나/점프/점프_6.png'
+        ],
+        slideFrames: [
+            'assets/유나/슬라이딩/슬라이딩_1.png',
+            'assets/유나/슬라이딩/슬라이딩_2.png',
+            'assets/유나/슬라이딩/슬라이딩_3.png',
+            'assets/유나/슬라이딩/슬라이딩_4.png',
+            'assets/유나/슬라이딩/슬라이딩_5.png',
+            'assets/유나/슬라이딩/슬라이딩_6.png'
+        ],
+        sprites: {
+            run: 'assets/유나/달리기.png',
+            jump: 'assets/유나/점프.png',
+            slide: 'assets/유나/슬라이딩.png'
+        },
+        spriteFrames: 6
+    },
+    seoyeon: {
+        name: '서연',
+        maxHp: 100, hpDrainMult: 0.95, maxJumps: 2, scoreMult: 1.05,
+        startShield: true, smashBonus: 1.3, magnetRange: 0, healMult: 1.0, speedMult: 1.0,
+        hair: '#0f172a', hairHi: '#475569', blazer: '#18181b', ribbon: '#7c3aed', skirt: '#27272a', eye: '#a78bfa',
+        portrait: 'assets/seoyeon_portrait.png',
+        sprite: 'assets/seoyeon_sprite.png',
+        spriteFrames: 6
+    },
+    minji: {
+        name: '민지',
+        maxHp: 100, hpDrainMult: 1.0, maxJumps: 2, scoreMult: 1.0,
+        startShield: false, smashBonus: 1.0, magnetRange: 130, healMult: 1.3, speedMult: 1.08,
+        hair: '#451a03', hairHi: '#d97706', blazer: '#0369a1', ribbon: '#38bdf8', skirt: '#0c4a6e', eye: '#22c55e',
+        portrait: 'assets/minji_portrait.png',
+        sprite: 'assets/minji_sprite.png',
+        spriteFrames: 6
+    }
+};
+
+const STAGE_CONFIG = {
+    1: { name: '벚꽃 등굣길', goalMeters: 900,  icon: '🌸', scoreMult: 1.0 },
+    2: { name: '네온 밤거리', goalMeters: 1300, icon: '🌃', scoreMult: 1.2 },
+    3: { name: '하늘 공원',   goalMeters: 1700, icon: '☁️', scoreMult: 1.5 }
+};
+
+const DIFF_CONFIG = {
+    easy:   { baseSpeed: 420, maxSpeed: 720,  hpDrain: 2.6 },
+    normal: { baseSpeed: 520, maxSpeed: 860,  hpDrain: 3.5 },
+    hard:   { baseSpeed: 630, maxSpeed: 1020, hpDrain: 4.4 }
+};
+
+class SoundManager {
+    constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.bgmTimer = null;
+        this.step = 0;
+    }
+    init() {
+        if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    }
+    toggleMute() {
+        this.muted = !this.muted;
+        if (this.muted) this.stopBGM();
+        return this.muted;
+    }
+    tone(freq, type, dur, vol = 0.12, endFreq = null) {
+        if (this.muted || !this.ctx) return;
+        try {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+            if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, this.ctx.currentTime + dur);
+            g.gain.setValueAtTime(vol, this.ctx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+            osc.connect(g);
+            g.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(this.ctx.currentTime + dur);
+        } catch (e) {}
+    }
+    playJump(dbl) { this.tone(dbl ? 520 : 340, 'sine', 0.14, 0.14, dbl ? 920 : 620); }
+    playSlide() { this.tone(240, 'triangle', 0.12, 0.1, 130); }
+    playItem() { this.tone(660, 'sine', 0.1, 0.12, 990); }
+    playBadItem() { this.tone(280, 'sawtooth', 0.2, 0.12, 160); }
+    playHit() { this.tone(160, 'sawtooth', 0.28, 0.2, 55); }
+    playSmash() { this.tone(220, 'square', 0.14, 0.16, 70); }
+    playClear() {
+        [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 'triangle', 0.2, 0.15), i * 90));
+    }
+    startBGM(isBonus = false) {
+        this.stopBGM();
+        if (this.muted || !this.ctx) return;
+        const seq = isBonus
+            ? [659, 784, 880, 1046, 880, 784, 987, 1046]
+            : [523, 0, 659, 587, 523, 0, 392, 440];
+        this.step = 0;
+        this.bgmTimer = setInterval(() => {
+            if (this.muted || !this.ctx) return;
+            const f = seq[this.step % seq.length];
+            if (f) this.tone(f, 'triangle', 0.11, 0.04);
+            this.step++;
+        }, isBonus ? 140 : 185);
+    }
+    stopBGM() {
+        if (this.bgmTimer) { clearInterval(this.bgmTimer); this.bgmTimer = null; }
+    }
+}
+
+class Particle {
+    constructor(x, y, color, size, vx, vy, life, shape = 'circle') {
+        this.x = x; this.y = y; this.color = color; this.size = size;
+        this.vx = vx; this.vy = vy; this.life = life; this.maxLife = life;
+        this.shape = shape;
+    }
+    update(dt) {
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
+        this.vy += 420 * dt;
+        this.life -= dt;
+    }
+    draw(ctx) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, this.life / this.maxLife);
+        ctx.fillStyle = this.color;
+        if (this.shape === 'rect') {
+            ctx.fillRect(this.x - this.size / 2, this.y - this.size / 2, this.size, this.size);
+        } else {
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+}
+
+class FloatingText {
+    constructor(x, y, text, color = '#fff', size = 20) {
+        this.x = x; this.y = y; this.text = text; this.color = color; this.size = size;
+        this.life = 0.85; this.maxLife = 0.85;
+    }
+    update(dt) { this.y -= 60 * dt; this.life -= dt; }
+    draw(ctx) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, this.life / this.maxLife);
+        ctx.font = `bold ${this.size}px 'Jua', sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = 'rgba(15,23,42,0.85)';
+        ctx.lineWidth = 4;
+        ctx.strokeText(this.text, this.x, this.y);
+        ctx.fillStyle = this.color;
+        ctx.fillText(this.text, this.x, this.y);
+        ctx.restore();
+    }
+}
+
+function drawStar(ctx, cx, cy, spikes, outerR, innerR) {
+    let rot = Math.PI / 2 * 3;
+    const step = Math.PI / spikes;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - outerR);
+    for (let i = 0; i < spikes; i++) {
+        ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+        rot += step;
+        ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+        rot += step;
+    }
+    ctx.closePath();
+    ctx.fill();
+}
+
+function drawFeatherIcon(ctx, r) {
+    ctx.save();
+    ctx.rotate(-0.55);
+    ctx.fillStyle = '#fecaca';
+    ctx.strokeStyle = '#7f1d1d';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.9);
+    ctx.quadraticCurveTo(r * 0.65, -r * 0.15, 0, r * 0.7);
+    ctx.quadraticCurveTo(-r * 0.65, -r * 0.15, 0, -r * 0.9);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.75);
+    ctx.lineTo(0, r * 0.9);
+    ctx.stroke();
+    ctx.restore();
+}
+
+class GirlPlayer {
+    constructor(groundY, config) {
+        this.cfg = config;
+        this.x = 180;
+        this.groundY = groundY;
+        this.y = groundY;
+        this.vy = 0;
+        this.normalWidth = 46;
+        this.normalHeight = 86;
+        this.slideWidth = 74;
+        this.slideHeight = 40;
+
+        this.jumpCount = 0;
+        this.maxJumps = config.maxJumps || 2;
+        this.isSliding = false;
+        this.animTimer = 0;
+        this.rollAngle = 0;
+
+        this.invincibleTimer = 0;
+        this.giantTimer = 0;
+        this.blastTimer = 0;
+        this.magnetTimer = 0;
+        this.doubleScoreTimer = 0;
+        this.slowTimer = 0;
+        this.featherTimer = 0;
+        this.regenTimer = 0;
+        this.boostTimer = 0;
+        this.hurtTimer = 0;
+        this.shieldActive = !!config.startShield;
+
+        // 스프라이트 시트 로더 (개별 3종: 달리기/점프/슬라이딩 우선 지원, 없으면 단일 시트 또는 벡터 캐릭터 폴백)
+        this.spriteImg = null;
+        this.spriteReady = false;
+        this.runFrameImgs = [];
+        this.runFramesLoaded = 0;
+        this.jumpFrameImgs = [];
+        this.slideFrameImgs = [];
+        this.actionSprites = { run: null, jump: null, slide: null };
+        this.actionSpritesReady = { run: false, jump: false, slide: false };
+        this.actionFrameBounds = { run: null, jump: null, slide: null };
+
+        // 개별 달리기/점프/슬라이딩 프레임 이미지 로더
+        const loadFrameList = (list, targetArr) => {
+            if (!Array.isArray(list) || list.length === 0) return;
+            list.forEach((src, idx) => {
+                targetArr[idx] = null;
+                const img = new Image();
+                img.onload = () => {
+                    targetArr[idx] = img;
+                    if (targetArr === this.runFrameImgs) this.runFramesLoaded++;
+                };
+                img.onerror = () => { targetArr[idx] = null; };
+                img.src = src;
+            });
+        };
+        loadFrameList(config.runFrames, this.runFrameImgs);
+        loadFrameList(config.jumpFrames, this.jumpFrameImgs);
+        loadFrameList(config.slideFrames, this.slideFrameImgs);
+        if (config.sprites) {
+            ['run', 'jump', 'slide'].forEach(key => {
+                if (!config.sprites[key]) return;
+                const img = new Image();
+                img.onload = () => {
+                    this.actionSprites[key] = img;
+                    this.actionFrameBounds[key] = this.detectSpriteFrames(img, config.spriteFrames || 6);
+                    this.actionSpritesReady[key] = true;
+                };
+                img.onerror = () => {
+                    this.actionSpritesReady[key] = false;
+                };
+                img.src = config.sprites[key];
+            });
+        }
+        if (config.sprite) {
+            const img = new Image();
+            img.onload = () => { this.spriteImg = img; this.spriteReady = true; };
+            img.onerror = () => { this.spriteReady = false; };
+            img.src = config.sprite;
+        }
+    }
+
+    // 스프라이트 시트에서 빈 세로 열(투명 또는 흰 배경)을 자동 감지하여 각 캐릭터의 정확한 [x, w] 경계 반환
+    detectSpriteFrames(img, expectedCount) {
+        try {
+            const w = img.width;
+            const h = img.height;
+            const off = document.createElement('canvas');
+            off.width = w;
+            off.height = h;
+            const octx = off.getContext('2d');
+            octx.drawImage(img, 0, 0);
+            const data = octx.getImageData(0, 0, w, h).data;
+
+            const hasPixel = new Uint8Array(w);
+            for (let x = 0; x < w; x++) {
+                let found = false;
+                for (let y = 0; y < h; y += 2) {
+                    const idx = (y * w + x) * 4;
+                    const r = data[idx], g = data[idx + 1], b = data[idx + 2], a = data[idx + 3];
+                    // 투명하지 않고 완전 흰색 배경도 아닌 실제 캐릭터 픽셀 감지
+                    if (a > 24 && !(r > 245 && g > 245 && b > 245)) {
+                        found = true;
+                        break;
+                    }
+                }
+                hasPixel[x] = found ? 1 : 0;
+            }
+
+            const segments = [];
+            let inSeg = false;
+            let start = 0;
+            for (let x = 0; x < w; x++) {
+                if (hasPixel[x] && !inSeg) {
+                    inSeg = true;
+                    start = x;
+                } else if (!hasPixel[x] && inSeg) {
+                    inSeg = false;
+                    if (x - start > 18) segments.push([start, x - start]);
+                }
+            }
+            if (inSeg && w - start > 18) segments.push([start, w - start]);
+
+            if (segments.length === expectedCount) {
+                return segments;
+            }
+        } catch (e) {
+            // 로컬 file:// CORS 제한 등으로 픽셀 스캔이 불가할 경우 기본 폴백 사용
+        }
+        return null;
+    }
+
+    get scale() {
+        return this.giantTimer > 0 ? 1.8 : 1.0;
+    }
+
+    get width() {
+        return (this.isSliding && this.jumpCount === 0 ? this.slideWidth : this.normalWidth) * this.scale;
+    }
+
+    get height() {
+        return (this.isSliding && this.jumpCount === 0 ? this.slideHeight : this.normalHeight) * this.scale;
+    }
+
+    getHitbox() {
+        const padX = this.width * 0.16;
+        const padY = this.height * 0.12;
+        return {
+            x: this.x - this.width / 2 + padX,
+            y: this.y - this.height + padY,
+            w: this.width - padX * 2,
+            h: this.height - padY * 1.4
+        };
+    }
+
+    jump(sound) {
+        if (this.jumpCount < this.maxJumps) {
+            this.isSliding = false;
+            const isDouble = this.jumpCount >= 1;
+            const featherBoost = this.featherTimer > 0 ? 1.12 : 1.0;
+            this.vy = (isDouble ? -660 : -720) * featherBoost;
+            this.jumpCount++;
+            this.rollAngle = 0;
+            if (sound) sound.playJump(isDouble);
+            return true;
+        }
+        return false;
+    }
+
+    setSlide(active, sound) {
+        if (active && !this.isSliding && this.jumpCount === 0 && this.blastTimer <= 0) {
+            if (sound) sound.playSlide();
+        }
+        this.isSliding = active;
+    }
+
+    update(dt, groundY, isBonusTime, hasFloorBelow = true) {
+        this.groundY = groundY;
+        this.animTimer += dt * 14;
+
+        if (this.invincibleTimer > 0) this.invincibleTimer -= dt;
+        if (this.giantTimer > 0) this.giantTimer -= dt;
+        if (this.blastTimer > 0) this.blastTimer -= dt;
+        if (this.magnetTimer > 0) this.magnetTimer -= dt;
+        if (this.doubleScoreTimer > 0) this.doubleScoreTimer -= dt;
+        if (this.slowTimer > 0) this.slowTimer -= dt;
+        if (this.featherTimer > 0) this.featherTimer -= dt;
+        if (this.regenTimer > 0) this.regenTimer -= dt;
+        if (this.boostTimer > 0) this.boostTimer -= dt;
+        if (this.hurtTimer > 0) this.hurtTimer -= dt;
+
+        // 광속질주 또는 보너스 타임 비행 물리
+        if (this.blastTimer > 0 || isBonusTime) {
+            const targetY = isBonusTime ? groundY - 140 : groundY - 95;
+            this.y += (targetY - this.y) * 8 * dt;
+            this.vy = 0;
+            this.jumpCount = 0;
+            this.isSliding = false;
+            return;
+        }
+
+        // 중력 적용 (가벼운 점프 디버프 시 체공 시간이 길어짐)
+        const gravity = this.featherTimer > 0 ? 1280 : 2050;
+        this.vy += gravity * dt;
+        this.y += this.vy * dt;
+
+        if (this.jumpCount >= 2) {
+            this.rollAngle += dt * 15;
+        } else {
+            this.rollAngle = 0;
+        }
+
+        if (hasFloorBelow && this.y >= this.groundY && this.vy >= 0) {
+            this.y = this.groundY;
+            this.vy = 0;
+            this.jumpCount = 0;
+            this.rollAngle = 0;
+        }
+    }
+
+    draw(ctx, isBonusTime) {
+        if (this.invincibleTimer > 0 && Math.floor(this.invincibleTimer * 18) % 2 === 0) return;
+        const c = this.cfg;
+        ctx.save();
+
+        // 바닥 접촉 그림자
+        const heightOff = Math.max(0, this.groundY - this.y);
+        if (heightOff < 220) {
+            const sr = Math.max(0.3, 1 - heightOff / 260) * this.scale;
+            ctx.fillStyle = 'rgba(15,23,42,0.32)';
+            ctx.beginPath();
+            ctx.ellipse(this.x, this.groundY + 3, 28 * sr, 7 * sr, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        ctx.translate(this.x, this.y);
+        ctx.scale(this.scale, this.scale);
+
+        // 보호막
+        if (this.shieldActive) {
+            ctx.strokeStyle = '#38bdf8';
+            ctx.fillStyle = 'rgba(56,189,248,0.16)';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.arc(0, -44, 48, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        const flying = this.blastTimer > 0 || isBonusTime;
+        const sliding = this.isSliding && this.jumpCount === 0 && !flying;
+
+        // 0) 개별 프레임 이미지 우선 렌더링 (점프 -> 슬라이딩 -> 달리기)
+        const validJumpFrames = this.jumpFrameImgs.filter(Boolean);
+        if ((this.jumpCount > 0 || flying) && validJumpFrames.length > 0) {
+            let idx = 0;
+            if (this.jumpCount >= 2 && validJumpFrames.length >= 5) {
+                idx = 3 + (Math.floor(this.animTimer * 0.9) % 2);
+            } else if (this.vy < -480) {
+                idx = 0;
+            } else if (this.vy < -180) {
+                idx = Math.min(1, validJumpFrames.length - 1);
+            } else if (this.vy > 180) {
+                idx = Math.min(5, validJumpFrames.length - 1);
+            } else {
+                idx = Math.min(2, validJumpFrames.length - 1);
+            }
+            const img = validJumpFrames[idx];
+            const drawH = 112;
+            const drawW = drawH * (img.width / Math.max(1, img.height));
+            ctx.drawImage(img, -drawW / 2, -drawH + 8, drawW, drawH);
+            ctx.restore();
+            return;
+        }
+
+        const validSlideFrames = this.slideFrameImgs.filter(Boolean);
+        if (sliding && validSlideFrames.length > 0) {
+            const idx = validSlideFrames.length >= 4
+                ? 2 + (Math.floor(this.animTimer * 0.5) % 2)
+                : Math.floor(this.animTimer * 0.5) % validSlideFrames.length;
+            const img = validSlideFrames[idx];
+            const drawH = 92;
+            const drawW = drawH * (img.width / Math.max(1, img.height));
+            ctx.drawImage(img, -drawW / 2, -drawH + 8, drawW, drawH);
+            ctx.restore();
+            return;
+        }
+
+        const validRunFrames = this.runFrameImgs.filter(Boolean);
+        if (!sliding && this.jumpCount === 0 && !flying && validRunFrames.length > 0) {
+            const frameIdx = Math.floor(this.animTimer * 0.9) % validRunFrames.length;
+            const img = validRunFrames[frameIdx];
+            const drawH = 112;
+            const drawW = drawH * (img.width / Math.max(1, img.height));
+            const footOffset = 8;
+            ctx.drawImage(img, -drawW / 2, -drawH + footOffset, drawW, drawH);
+            ctx.restore();
+            return;
+        }
+
+        // 1) 개별 3종 스프라이트 시트 (달리기 / 점프 / 슬라이딩 각 6프레임) 우선 렌더링
+        const hasActionSprite = this.actionSpritesReady.run || this.actionSpritesReady.jump || this.actionSpritesReady.slide;
+        if (hasActionSprite) {
+            let activeImg = null;
+            let totalFrames = c.spriteFrames || 6;
+            let frameIdx = 0;
+
+            if ((this.jumpCount > 0 || flying) && this.actionSpritesReady.jump) {
+                activeImg = this.actionSprites.jump;
+                if (this.jumpCount >= 2) {
+                    // 2단 점프: 3~4번(공중제비) 프레임 순환
+                    frameIdx = 3 + (Math.floor(this.animTimer * 0.9) % 2);
+                } else if (this.vy < -180) {
+                    // 1단 점프 상승: 0~1번 프레임
+                    frameIdx = this.vy < -480 ? 0 : 1;
+                } else if (this.vy > 180) {
+                    // 하강: 5번 프레임
+                    frameIdx = 5;
+                } else {
+                    // 정점: 2번 프레임
+                    frameIdx = 2;
+                }
+            } else if (sliding && this.actionSpritesReady.slide) {
+                activeImg = this.actionSprites.slide;
+                // 슬라이드 유지 구간: 2~3번 프레임
+                frameIdx = 2 + (Math.floor(this.animTimer * 0.5) % 2);
+            } else if (this.actionSpritesReady.run) {
+                activeImg = this.actionSprites.run;
+                // 달리기: 0~5번(6프레임) 순환
+                frameIdx = Math.floor(this.animTimer * 0.75) % totalFrames;
+            }
+
+            if (activeImg) {
+                const fw = activeImg.width / totalFrames;
+                const fh = activeImg.height;
+                const drawH = sliding ? 156 : 168;
+                const activeKey = ((this.jumpCount > 0 || flying) && this.actionSpritesReady.jump)
+                    ? 'jump'
+                    : ((sliding && this.actionSpritesReady.slide) ? 'slide' : 'run');
+                const bounds = this.actionFrameBounds[activeKey];
+
+                let sx = frameIdx * fw;
+                let sw = fw;
+                if (bounds && bounds[frameIdx]) {
+                    // 자동 감지된 정확한 캐릭터 경계 사용 (옆 프레임 혼입 완전 방지)
+                    sx = bounds[frameIdx][0];
+                    sw = bounds[frameIdx][1];
+                } else if (sliding) {
+                    // CORS 등으로 자동 감지가 안 될 때를 위한 슬라이드 수동 보정 폴백
+                    const slideBounds = frameIdx === 2
+                        ? [0.352, 0.198]
+                        : [0.532, 0.205];
+                    sx = activeImg.width * slideBounds[0];
+                    sw = activeImg.width * slideBounds[1];
+                } else {
+                    // 일반 프레임 좌우 2% 안쪽 크롭으로 옆 프레임 잔여 픽셀 방지
+                    sx = frameIdx * fw + fw * 0.02;
+                    sw = fw * 0.96;
+                }
+                const drawW = drawH * (sw / Math.max(1, fh));
+                const footOffset = sliding ? 46 : 44;
+                ctx.drawImage(
+                    activeImg,
+                    sx, 0, sw, fh,
+                    -drawW / 2, -drawH + footOffset, drawW, drawH
+                );
+                ctx.restore();
+                return;
+            }
+        }
+
+        // 2) 단일 6프레임 스프라이트 시트 폴백
+        if (this.spriteReady && this.spriteImg) {
+            const totalFrames = c.spriteFrames || 6;
+            const fw = this.spriteImg.width / totalFrames;
+            const fh = this.spriteImg.height;
+            let frameIdx = Math.floor(this.animTimer * 0.6) % 4; // 0~3: 달리기
+            if (this.jumpCount > 0 || flying) frameIdx = Math.min(4, totalFrames - 1); // 4: 점프/비행
+            else if (sliding) frameIdx = Math.min(5, totalFrames - 1); // 5: 슬라이드
+
+            const drawH = sliding ? 52 : 96;
+            const drawW = drawH * (fw / Math.max(1, fh));
+            ctx.drawImage(
+                this.spriteImg,
+                frameIdx * fw, 0, fw, fh,
+                -drawW / 2, -drawH, drawW, drawH
+            );
+            ctx.restore();
+            return;
+        }
+
+        if (flying) {
+            ctx.translate(0, -42);
+            ctx.rotate(Math.PI / 2.35);
+            ctx.translate(0, 42);
+        } else if (sliding) {
+            ctx.translate(0, -18);
+            ctx.rotate(-Math.PI / 2.18);
+            ctx.translate(0, 36);
+        } else if (this.jumpCount >= 2) {
+            ctx.translate(0, -44);
+            ctx.rotate(this.rollAngle);
+            ctx.translate(0, 44);
+        }
+
+        const legSwing = flying ? 0.25 : (this.jumpCount > 0 ? 0.55 : (!sliding ? Math.sin(this.animTimer) * 0.72 : 0));
+        const armSwing = -legSwing * 0.85;
+        const bob = (!sliding && this.jumpCount === 0 && !flying) ? Math.abs(Math.cos(this.animTimer)) * 3.5 : 0;
+        ctx.translate(0, -bob);
+
+        // 흩날리는 포니테일
+        const wave = Math.sin(this.animTimer * 0.9) * 8;
+        ctx.fillStyle = c.hair;
+        ctx.beginPath();
+        ctx.moveTo(-8, -74);
+        ctx.quadraticCurveTo(-34, -68 + wave, -52, -46 + wave);
+        ctx.quadraticCurveTo(-30, -42 + wave * 0.6, -12, -62);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = c.hairHi;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-12, -70);
+        ctx.quadraticCurveTo(-30, -64 + wave * 0.8, -42, -50 + wave * 0.7);
+        ctx.stroke();
+
+        // 헤어 리본
+        ctx.fillStyle = c.ribbon;
+        ctx.beginPath();
+        ctx.moveTo(-10, -72);
+        ctx.lineTo(-22, -80);
+        ctx.lineTo(-18, -68);
+        ctx.closePath();
+        ctx.fill();
+
+        // 다리 (니삭스 & 로퍼)
+        this.drawLeg(ctx, -4, -26, -legSwing);
+        this.drawLeg(ctx, 5, -26, legSwing);
+
+        // 플리츠 스커트
+        ctx.fillStyle = c.skirt;
+        ctx.beginPath();
+        ctx.moveTo(-12, -38);
+        ctx.lineTo(12, -38);
+        ctx.lineTo(20 + Math.abs(legSwing) * 4, -21);
+        ctx.lineTo(-22 - Math.abs(legSwing) * 4, -21);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-20, -24);
+        ctx.lineTo(18, -24);
+        ctx.stroke();
+
+        // 블레이저 상의 & 화이트 카라
+        ctx.fillStyle = c.blazer;
+        ctx.beginPath();
+        ctx.roundRect(-12, -60, 24, 26, 7);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.moveTo(-7, -60);
+        ctx.lineTo(7, -60);
+        ctx.lineTo(1, -50);
+        ctx.closePath();
+        ctx.fill();
+
+        // 리본 타이
+        ctx.fillStyle = c.ribbon;
+        ctx.beginPath();
+        ctx.moveTo(0, -54);
+        ctx.lineTo(-6, -45);
+        ctx.lineTo(0, -47);
+        ctx.lineTo(6, -45);
+        ctx.closePath();
+        ctx.fill();
+
+        // 금장 단추
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(4, -44, 1.8, 0, Math.PI * 2);
+        ctx.arc(4, -39, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 팔
+        ctx.save();
+        ctx.translate(2, -55);
+        ctx.rotate(armSwing);
+        ctx.fillStyle = c.blazer;
+        ctx.beginPath();
+        ctx.roundRect(-4, 0, 8, 22, 4);
+        ctx.fill();
+        ctx.fillStyle = '#fde6d6';
+        ctx.beginPath();
+        ctx.arc(0, 23, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 얼굴
+        ctx.fillStyle = '#fde6d6';
+        ctx.beginPath();
+        ctx.arc(2, -72, 15, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 앞머리 & 엔젤링 하이라이트
+        ctx.fillStyle = c.hair;
+        ctx.beginPath();
+        ctx.arc(1, -76, 15.5, Math.PI * 0.9, Math.PI * 2.1);
+        ctx.fill();
+        ctx.strokeStyle = c.hairHi;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(1, -79, 11, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
+
+        // 눈 & 볼터치
+        if (this.hurtTimer > 0) {
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(6, -74); ctx.lineTo(11, -71); ctx.lineTo(6, -68);
+            ctx.stroke();
+        } else {
+            ctx.fillStyle = c.eye;
+            ctx.beginPath();
+            ctx.ellipse(9, -71, 3.6, 4.6, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.ellipse(9.5, -71, 2, 2.8, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.arc(10.5, -73, 1.4, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.fillStyle = 'rgba(244,114,182,0.5)';
+        ctx.beginPath();
+        ctx.ellipse(3, -65, 3.5, 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+    }
+
+    drawLeg(ctx, x, y, angle) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.fillStyle = '#fde6d6';
+        ctx.fillRect(-3.5, 0, 7, 10);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-3.5, 10, 7, 13);
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect(-4, 21, 12, 6, 3);
+        ctx.fill();
+        ctx.restore();
+    }
+}
+
+class GirlRunGame {
+    constructor() {
+        this.canvas = document.getElementById('gameCanvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.sound = new SoundManager();
+
+        this.state = 'START';
+        this.selectedChar = 'hana';
+        this.selectedStage = 1;
+        this.currentStage = 1;
+        this.selectedDiff = 'normal';
+        this.bestScore = parseInt(localStorage.getItem('girlRunnerBestScore') || '0', 10);
+
+        this.width = 1120;
+        this.height = 540;
+        this.groundHeight = 96;
+        this.currentSpeed = 520;
+        this.distance = 0;
+        this.score = 0;
+        this.hp = 100;
+        this.maxHp = 100;
+
+        this.bonusWord = ['B', 'O', 'N', 'U', 'S', 'T', 'I', 'M', 'E'];
+        this.collectedBonus = new Array(9).fill(false);
+        this.isBonusTime = false;
+        this.bonusTimeTimer = 0;
+
+        this.bgScroll1 = 0;
+        this.bgScroll2 = 0;
+        this.groundScroll = 0;
+        this.screenShake = 0;
+        this.nextPatternX = 620;
+        this.patternIndex = 0;
+
+        this.player = null;
+        this.obstacles = [];
+        this.items = [];
+        this.holes = [];
+        this.particles = [];
+        this.floatingTexts = [];
+        this.petals = [];
+
+        for (let i = 0; i < 16; i++) {
+            this.petals.push({
+                x: Math.random() * 1200,
+                y: Math.random() * 440,
+                r: 3 + Math.random() * 3,
+                s: 25 + Math.random() * 35
+            });
+        }
+
+        this.ui = {
+            hudLayer: document.getElementById('hud-layer'),
+            startScreen: document.getElementById('start-screen'),
+            pauseScreen: document.getElementById('pause-screen'),
+            clearScreen: document.getElementById('clear-screen'),
+            gameoverScreen: document.getElementById('gameover-screen'),
+            hpFill: document.getElementById('hp-bar-fill'),
+            hpText: document.getElementById('hp-text'),
+            stageDisplay: document.getElementById('stage-display'),
+            scoreDisplay: document.getElementById('score-display'),
+            bonusLetters: document.getElementById('bonus-letters'),
+            activeBuffs: document.getElementById('active-buffs'),
+            startBestScore: document.getElementById('start-best-score'),
+            clearStageName: document.getElementById('clear-stage-name'),
+            clearDist: document.getElementById('clear-dist'),
+            clearScore: document.getElementById('clear-score'),
+            nextStageBtn: document.getElementById('next-stage-btn'),
+            finalScore: document.getElementById('final-score'),
+            finalDist: document.getElementById('final-dist'),
+            finalBest: document.getElementById('final-best'),
+            soundBtn: document.getElementById('sound-btn'),
+            btnJump: document.getElementById('btn-jump'),
+            btnSlide: document.getElementById('btn-slide')
+        };
+
+        this.initBonusHUD();
+        this.bindEvents();
+        this.resizeCanvas();
+        this.ui.startBestScore.textContent = this.bestScore.toLocaleString();
+        this.lastTime = performance.now();
+        requestAnimationFrame(t => this.loop(t));
+    }
+
+    initBonusHUD() {
+        this.ui.bonusLetters.innerHTML = '';
+        this.bonusWord.forEach((ch, idx) => {
+            const d = document.createElement('div');
+            d.className = 'bonus-char';
+            d.id = `bonus-char-${idx}`;
+            d.textContent = ch;
+            this.ui.bonusLetters.appendChild(d);
+        });
+    }
+
+    updateBonusHUD() {
+        this.bonusWord.forEach((_, idx) => {
+            const el = document.getElementById(`bonus-char-${idx}`);
+            if (el) el.classList.toggle('collected', this.collectedBonus[idx]);
+        });
+    }
+
+    resizeCanvas() {
+        const wrapper = document.getElementById('game-wrapper');
+        const rect = wrapper.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.height = 540;
+        this.width = Math.max(520, Math.round(this.height * (rect.width / Math.max(1, rect.height))));
+        // 실제 화면 픽셀 밀도(DPR)와 비율에 맞춰 캔버스 내부 해상도를 크게 잡아 고해상도 이미지가 깨지지 않게 함
+        const renderScale = Math.max(1, (rect.height * dpr) / this.height);
+        this.canvas.width = Math.round(this.width * renderScale);
+        this.canvas.height = Math.round(this.height * renderScale);
+        this.ctx.setTransform(renderScale, 0, 0, renderScale, 0, 0);
+        this.ctx.imageSmoothingEnabled = true;
+        this.ctx.imageSmoothingQuality = 'high';
+    }
+
+    bindSelector(containerId, attr, onSelect) {
+        const wrap = document.getElementById(containerId);
+        wrap.querySelectorAll('.select-card').forEach(btn => {
+            btn.addEventListener('click', () => {
+                wrap.querySelectorAll('.select-card').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                onSelect(btn.getAttribute(attr));
+            });
+        });
+    }
+
+    bindEvents() {
+        window.addEventListener('resize', () => this.resizeCanvas());
+        this.bindSelector('char-grid', 'data-char', v => this.selectedChar = v);
+        this.bindSelector('stage-grid', 'data-stage', v => this.selectedStage = parseInt(v, 10));
+        this.bindSelector('diff-grid', 'data-diff', v => this.selectedDiff = v);
+
+        window.addEventListener('keydown', e => {
+            if (this.state !== 'PLAYING') {
+                if (e.code === 'Space' && this.state === 'START') this.startGame(this.selectedStage);
+                return;
+            }
+            if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+                e.preventDefault();
+                this.handleJump();
+            } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+                e.preventDefault();
+                this.handleSlide(true);
+            } else if (e.code === 'Escape' || e.code === 'KeyP') {
+                this.pauseGame();
+            }
+        });
+        window.addEventListener('keyup', e => {
+            if (e.code === 'ArrowDown' || e.code === 'KeyS') this.handleSlide(false);
+        });
+
+        const bindBtn = (btn, down, up) => {
+            btn.addEventListener('mousedown', e => { e.stopPropagation(); btn.classList.add('pressed'); down(); });
+            btn.addEventListener('mouseup', e => { e.stopPropagation(); btn.classList.remove('pressed'); if (up) up(); });
+            btn.addEventListener('mouseleave', () => { btn.classList.remove('pressed'); if (up) up(); });
+            btn.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); btn.classList.add('pressed'); down(); }, { passive: false });
+            btn.addEventListener('touchend', e => { e.preventDefault(); e.stopPropagation(); btn.classList.remove('pressed'); if (up) up(); }, { passive: false });
+        };
+        bindBtn(this.ui.btnJump, () => this.handleJump(), null);
+        bindBtn(this.ui.btnSlide, () => this.handleSlide(true), () => this.handleSlide(false));
+
+        document.getElementById('start-btn').addEventListener('click', () => this.startGame(this.selectedStage));
+        document.getElementById('pause-btn').addEventListener('click', () => this.pauseGame());
+        document.getElementById('resume-btn').addEventListener('click', () => this.resumeGame());
+        document.getElementById('retry-btn').addEventListener('click', () => this.startGame(this.currentStage));
+        document.getElementById('next-stage-btn').addEventListener('click', () => {
+            const next = this.currentStage < 3 ? this.currentStage + 1 : 1;
+            this.selectedStage = next;
+            this.startGame(next);
+        });
+        ['char-select-pause-btn', 'char-select-clear-btn', 'char-select-over-btn'].forEach(id => {
+            document.getElementById(id).addEventListener('click', () => this.returnToSelect());
+        });
+        this.ui.soundBtn.addEventListener('click', () => {
+            this.sound.init();
+            this.ui.soundBtn.textContent = this.sound.toggleMute() ? '🔇' : '🔊';
+        });
+    }
+
+    handleJump() {
+        if (this.state === 'PLAYING' && this.player && this.player.jump(this.sound)) {
+            this.spawnParticles(this.player.x, this.player.y, '#e2e8f0', 6, 120);
+        }
+    }
+
+    handleSlide(active) {
+        if (this.state === 'PLAYING' && this.player) this.player.setSlide(active, this.sound);
+    }
+
+    returnToSelect() {
+        this.state = 'START';
+        this.sound.stopBGM();
+        this.ui.hudLayer.classList.add('hidden');
+        this.ui.pauseScreen.classList.add('hidden');
+        this.ui.clearScreen.classList.add('hidden');
+        this.ui.gameoverScreen.classList.add('hidden');
+        this.ui.startScreen.classList.remove('hidden');
+    }
+
+    startGame(stageNum = 1) {
+        this.sound.init();
+        this.state = 'PLAYING';
+        this.currentStage = stageNum;
+        const ch = CHARACTERS[this.selectedChar];
+        const diff = DIFF_CONFIG[this.selectedDiff];
+
+        this.score = 0;
+        this.distance = 0;
+        this.maxHp = ch.maxHp;
+        this.hp = ch.maxHp;
+        this.currentSpeed = diff.baseSpeed * ch.speedMult;
+
+        this.collectedBonus.fill(false);
+        this.isBonusTime = false;
+        this.bonusTimeTimer = 0;
+        this.updateBonusHUD();
+
+        this.player = new GirlPlayer(this.height - this.groundHeight, ch);
+        this.obstacles = [];
+        this.items = [];
+        this.holes = [];
+        this.particles = [];
+        this.floatingTexts = [];
+        this.nextPatternX = 640;
+        this.patternIndex = 0;
+
+        this.ui.startScreen.classList.add('hidden');
+        this.ui.pauseScreen.classList.add('hidden');
+        this.ui.clearScreen.classList.add('hidden');
+        this.ui.gameoverScreen.classList.add('hidden');
+        this.ui.hudLayer.classList.remove('hidden');
+        this.sound.startBGM(false);
+    }
+
+    pauseGame() {
+        if (this.state === 'PLAYING') {
+            this.state = 'PAUSED';
+            this.sound.stopBGM();
+            this.ui.pauseScreen.classList.remove('hidden');
+        }
+    }
+
+    resumeGame() {
+        if (this.state === 'PAUSED') {
+            this.state = 'PLAYING';
+            this.lastTime = performance.now();
+            this.sound.startBGM(this.isBonusTime);
+            this.ui.pauseScreen.classList.add('hidden');
+        }
+    }
+
+    stageClear() {
+        this.state = 'CLEAR';
+        this.sound.stopBGM();
+        this.sound.playClear();
+        const s = STAGE_CONFIG[this.currentStage];
+        this.saveBest();
+        this.ui.clearStageName.textContent = `${s.icon} S${this.currentStage} ${s.name} 완주!`;
+        this.ui.clearDist.textContent = `${Math.floor(this.distance / 10).toLocaleString()}m`;
+        this.ui.clearScore.textContent = `${Math.floor(this.score).toLocaleString()}점`;
+        this.ui.nextStageBtn.textContent = this.currentStage < 3 ? '다음 스테이지 ▶' : 'S1부터 다시 ▶';
+        this.ui.clearScreen.classList.remove('hidden');
+    }
+
+    gameOver() {
+        this.state = 'GAMEOVER';
+        this.sound.stopBGM();
+        this.sound.playHit();
+        this.saveBest();
+        this.ui.finalScore.textContent = `${Math.floor(this.score).toLocaleString()}점`;
+        this.ui.finalDist.textContent = `${Math.floor(this.distance / 10).toLocaleString()}m`;
+        this.ui.finalBest.textContent = `${this.bestScore.toLocaleString()}점`;
+        this.ui.gameoverScreen.classList.remove('hidden');
+    }
+
+    saveBest() {
+        const sc = Math.floor(this.score);
+        if (sc > this.bestScore) {
+            this.bestScore = sc;
+            localStorage.setItem('girlRunnerBestScore', String(sc));
+            this.ui.startBestScore.textContent = sc.toLocaleString();
+        }
+    }
+
+    spawnArcItems(startX, endX, baseY, arcH, count, type) {
+        for (let i = 0; i < count; i++) {
+            const t = count > 1 ? i / (count - 1) : 0.5;
+            this.items.push({
+                x: startX + (endX - startX) * t,
+                y: baseY - Math.sin(t * Math.PI) * arcH,
+                type, radius: 14, collected: false
+            });
+        }
+    }
+
+    pickPowerup() {
+        const pos = ['drink', 'magnet', 'giant', 'blast', 'shield', 'double_score', 'golden_key', 'rainbow_candy', 'energy_can'];
+        const neg = ['clock_slow', 'feather'];
+        if (this.hp < this.maxHp * 0.45 && Math.random() < 0.45) return 'drink';
+        if (Math.random() < 0.22) return neg[Math.floor(Math.random() * neg.length)];
+        return pos[Math.floor(Math.random() * pos.length)];
+    }
+
+    spawnPatterns() {
+        const gy = this.height - this.groundHeight;
+        if (this.isBonusTime) {
+            while (this.nextPatternX < this.width + 420) {
+                for (let r = 0; r < 3; r++) {
+                    this.items.push({
+                        x: this.nextPatternX,
+                        y: 130 + r * 85 + Math.sin(this.nextPatternX * 0.015 + r) * 20,
+                        type: r === 1 ? 'gold_star' : 'star',
+                        radius: 15, collected: false
+                    });
+                }
+                this.nextPatternX += 64;
+            }
+            return;
+        }
+
+        while (this.nextPatternX < this.width + 620) {
+            const p = Math.floor(Math.random() * 23);
+            const x = this.nextPatternX;
+            let adv = 540;
+
+            if (p === 0) {
+                this.obstacles.push({ x: x + 180, y: gy - 54, w: 38, h: 54, type: 'cone' });
+                this.spawnArcItems(x + 80, x + 320, gy - 40, 140, 6, 'star');
+                adv = 480;
+            } else if (p === 1) {
+                this.obstacles.push({ x: x + 120, y: gy - 62, w: 64, h: 62, type: 'barricade' });
+                this.spawnArcItems(x + 40, x + 300, gy - 40, 155, 6, 'heart');
+                adv = 520;
+            } else if (p === 2) {
+                this.obstacles.push({ x: x + 90, y: 0, w: 230, h: gy - 52, type: 'sign' });
+                for (let i = 0; i < 5; i++) this.items.push({ x: x + 110 + i * 48, y: gy - 24, type: 'star', radius: 13, collected: false });
+                adv = 500;
+            } else if (p === 3) {
+                this.obstacles.push({ x: x + 140, y: gy - 48, w: 72, h: 48, type: 'bench' });
+                this.items.push({ x: x + 280, y: gy - 115, type: this.pickPowerup(), radius: 19, collected: false });
+                adv = 520;
+            } else if (p === 4) {
+                this.obstacles.push({ x: x + 170, y: gy - 108, w: 34, h: 108, type: 'lamp' });
+                this.spawnArcItems(x + 60, x + 340, gy - 45, 210, 7, 'gold_star');
+                adv = 540;
+            } else if (p === 5) {
+                this.obstacles.push({ x: x + 120, y: gy - 24, w: 66, h: 24, type: 'spring' });
+                this.spawnArcItems(x + 210, x + 520, gy - 90, 190, 7, 'gold_star');
+                adv = 620;
+            } else if (p === 6) {
+                this.obstacles.push({ x: x + 160, y: gy - 42, w: 72, h: 42, type: 'manhole' });
+                this.spawnArcItems(x + 90, x + 310, gy - 40, 140, 5, 'star');
+                adv = 480;
+            } else if (p === 7) {
+                this.obstacles.push({ x: x + 150, y: gy - 68, w: 40, h: 68, type: 'mailbox' });
+                this.items.push({ x: x + 260, y: gy - 95, type: this.pickPowerup(), radius: 19, collected: false });
+                adv = 480;
+            } else if (p === 8) {
+                this.obstacles.push({ x: x + 140, y: gy - 48, w: 46, h: 48, type: 'caution' });
+                this.obstacles.push({ x: x + 350, y: gy - 54, w: 38, h: 54, type: 'cone' });
+                adv = 540;
+            } else if (p === 9) {
+                this.obstacles.push({ x: x + 100, y: 0, w: 200, h: gy - 54, type: 'branch' });
+                const miss = this.collectedBonus.findIndex(v => !v);
+                if (miss !== -1) this.items.push({ x: x + 200, y: gy - 24, type: 'bonus_letter', letterIdx: miss, letterChar: this.bonusWord[miss], radius: 18, collected: false });
+                adv = 500;
+            } else if (p === 10) {
+                this.obstacles.push({ x: x + 120, y: gy - 115, w: 96, h: 54, type: 'pigeon' });
+                this.items.push({ x: x + 165, y: gy - 24, type: 'gold_star', radius: 15, collected: false });
+                adv = 480;
+            } else if (p === 11) {
+                this.obstacles.push({ x: x + 150, y: gy - 34, w: 58, h: 34, type: 'spike_trap' });
+                this.spawnArcItems(x + 80, x + 280, gy - 42, 130, 5, 'heart');
+                adv = 480;
+            } else if (p === 12) {
+                this.obstacles.push({ x: x + 120, y: gy - 18, w: 120, h: 18, type: 'mud_trap' });
+                this.items.push({ x: x + 180, y: gy - 125, type: this.pickPowerup(), radius: 19, collected: false });
+                adv = 500;
+            } else if (p === 13) {
+                this.holes.push({ x: x + 150, w: 205 });
+                this.spawnArcItems(x + 85, x + 415, gy - 45, 175, 6, 'gold_star');
+                adv = 620;
+            } else if (p === 14) {
+                this.holes.push({ x: x + 120, w: 185 });
+                this.holes.push({ x: x + 450, w: 185 });
+                this.spawnArcItems(x + 65, x + 350, gy - 45, 155, 5, 'star');
+                this.spawnArcItems(x + 395, x + 680, gy - 45, 155, 5, 'heart');
+                adv = 790;
+            } else if (p === 15) {
+                this.obstacles.push({ x: x + 80, y: 0, w: 160, h: gy - 52, type: 'sign' });
+                this.obstacles.push({ x: x + 360, y: gy - 34, w: 58, h: 34, type: 'spike_trap' });
+                adv = 580;
+            } else if (p === 16) {
+                this.obstacles.push({ x: x + 110, y: gy - 34, w: 58, h: 34, type: 'spike_trap' });
+                this.obstacles.push({ x: x + 290, y: gy - 34, w: 58, h: 34, type: 'spike_trap' });
+                this.obstacles.push({ x: x + 470, y: gy - 34, w: 58, h: 34, type: 'spike_trap' });
+                adv = 680;
+            } else if (p === 17) {
+                this.obstacles.push({ x: x + 100, y: gy - 108, w: 34, h: 108, type: 'lamp' });
+                this.holes.push({ x: x + 280, w: 190 });
+                adv = 650;
+            } else if (p === 18) {
+                this.obstacles.push({ x: x + 120, y: gy - 115, w: 96, h: 54, type: 'pigeon' });
+                this.obstacles.push({ x: x + 350, y: gy - 68, w: 40, h: 68, type: 'mailbox' });
+                adv = 560;
+            } else if (p === 19) {
+                this.obstacles.push({ x: x + 110, y: gy - 24, w: 66, h: 24, type: 'spring' });
+                this.holes.push({ x: x + 250, w: 220 });
+                this.spawnArcItems(x + 210, x + 550, gy - 95, 190, 7, 'gold_star');
+                adv = 670;
+            } else if (p === 20) {
+                this.obstacles.push({ x: x + 90, y: 0, w: 190, h: gy - 54, type: 'branch' });
+                this.obstacles.push({ x: x + 380, y: gy - 42, w: 72, h: 42, type: 'manhole' });
+                adv = 580;
+            } else if (p === 21) {
+                this.obstacles.push({ x: x + 100, y: gy - 18, w: 110, h: 18, type: 'mud_trap' });
+                this.obstacles.push({ x: x + 320, y: gy - 54, w: 38, h: 54, type: 'cone' });
+                this.items.push({ x: x + 210, y: gy - 125, type: this.pickPowerup(), radius: 19, collected: false });
+                adv = 560;
+            } else {
+                this.obstacles.push({ x: x + 120, y: gy - 110, w: 80, h: 44, type: 'drone' });
+                this.obstacles.push({ x: x + 310, y: gy - 62, w: 64, h: 62, type: 'barricade' });
+                this.spawnArcItems(x + 230, x + 460, gy - 45, 150, 5, 'heart');
+                adv = 580;
+            }
+
+            this.nextPatternX += adv;
+        }
+    }
+
+    update(dt) {
+        if (this.state !== 'PLAYING') return;
+        const ch = CHARACTERS[this.selectedChar];
+        const stage = STAGE_CONFIG[this.currentStage];
+        const diff = DIFF_CONFIG[this.selectedDiff];
+
+        let mult = 1.0;
+        if (this.isBonusTime) mult = 1.38;
+        else if (this.player.blastTimer > 0) mult = 1.65;
+        else if (this.player.boostTimer > 0) mult = 1.32;
+        if (this.player.slowTimer > 0) mult *= 0.72;
+
+        const base = Math.min(diff.maxSpeed, diff.baseSpeed + this.distance * 0.008) * ch.speedMult;
+        this.currentSpeed = base * mult;
+        this.distance += this.currentSpeed * dt;
+        const meters = this.distance / 10;
+
+        this.score += this.currentSpeed * dt * 0.14 * ch.scoreMult * stage.scoreMult * (this.player.doubleScoreTimer > 0 ? 2 : 1);
+
+        if (meters >= stage.goalMeters) {
+            this.stageClear();
+            return;
+        }
+
+        if (this.isBonusTime) {
+            this.bonusTimeTimer -= dt;
+            if (this.bonusTimeTimer <= 0) this.endBonusTime();
+        } else {
+            this.hp -= diff.hpDrain * ch.hpDrainMult * dt;
+            if (this.player.regenTimer > 0) this.hp = Math.min(this.maxHp, this.hp + 9 * dt);
+            if (this.hp <= 0) {
+                this.hp = 0;
+                this.updateHUD();
+                this.gameOver();
+                return;
+            }
+        }
+
+        this.bgScroll1 = (this.bgScroll1 + this.currentSpeed * 0.12 * dt) % this.width;
+        this.bgScroll2 = (this.bgScroll2 + this.currentSpeed * 0.3 * dt) % this.width;
+        this.groundScroll = (this.groundScroll + this.currentSpeed * dt) % 80;
+        this.nextPatternX -= this.currentSpeed * dt;
+
+        this.petals.forEach(p => {
+            p.x -= (this.currentSpeed * 0.25 + p.s) * dt;
+            p.y += p.s * 0.45 * dt;
+            if (p.x < -20) { p.x = this.width + 20; p.y = Math.random() * 360; }
+            if (p.y > this.height - this.groundHeight) { p.y = -10; p.x = Math.random() * this.width; }
+        });
+
+        let hasFloorBelow = true;
+        for (let i = this.holes.length - 1; i >= 0; i--) {
+            const h = this.holes[i];
+            h.x -= this.currentSpeed * dt;
+            if (this.player.x > h.x + 6 && this.player.x < h.x + h.w - 6) hasFloorBelow = false;
+            if (h.x + h.w < -120) this.holes.splice(i, 1);
+        }
+
+        this.player.update(dt, this.height - this.groundHeight, this.isBonusTime, hasFloorBelow);
+
+        if (this.player.y > this.height + 60) {
+            this.handlePitFall(this.height - this.groundHeight);
+            if (this.state !== 'PLAYING') return;
+        }
+
+        this.spawnPatterns();
+
+        const pBox = this.player.getHitbox();
+        const inv = this.player.invincibleTimer > 0 || this.player.blastTimer > 0 || this.isBonusTime;
+        const canSmash = this.player.giantTimer > 0 || this.player.blastTimer > 0;
+
+        for (let i = this.obstacles.length - 1; i >= 0; i--) {
+            const o = this.obstacles[i];
+            o.x -= this.currentSpeed * dt;
+            if (o.smashed) {
+                o.y -= 520 * dt;
+                o.x += 220 * dt;
+            } else if (this.checkAABB(pBox, o)) {
+                if (o.type === 'spring') {
+                    this.player.vy = -930;
+                    this.player.jumpCount = 1;
+                    this.sound.playJump(true);
+                    this.floatingTexts.push(new FloatingText(o.x + o.w / 2, o.y - 10, '점프! ↑', '#38bdf8', 22));
+                } else if (o.type === 'mud_trap') {
+                    this.hp = Math.max(0, this.hp - 6 * dt);
+                    this.currentSpeed *= 0.82;
+                } else if (canSmash) {
+                    o.smashed = true;
+                    const pts = Math.round(1500 * ch.smashBonus);
+                    this.score += pts;
+                    this.sound.playSmash();
+                    this.screenShake = 0.12;
+                    this.spawnParticles(o.x + o.w / 2, o.y + o.h / 2, '#fb923c', 10, 220, 'rect');
+                    this.floatingTexts.push(new FloatingText(o.x + o.w / 2, o.y, `+${pts}`, '#fde047', 21));
+                } else if (!inv) {
+                    if (this.player.shieldActive) {
+                        this.player.shieldActive = false;
+                        this.player.invincibleTimer = 1.4;
+                        this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 80, '보호막 방어!', '#38bdf8', 22));
+                        this.sound.playItem();
+                    } else {
+                        this.hp = Math.max(0, this.hp - 20);
+                        this.player.invincibleTimer = 1.5;
+                        this.player.hurtTimer = 0.65;
+                        this.screenShake = 0.22;
+                        this.sound.playHit();
+                        this.spawnParticles(this.player.x, this.player.y - 45, '#ef4444', 14, 240);
+                        this.floatingTexts.push(new FloatingText(this.player.x, this.player.y - 90, '-20 HP', '#f87171', 24));
+                        if (this.hp <= 0) { this.updateHUD(); this.gameOver(); return; }
+                    }
+                }
+            }
+            if (o.x + o.w < -160 || o.y < -260) this.obstacles.splice(i, 1);
+        }
+
+        const magActive = this.player.magnetTimer > 0 || this.isBonusTime;
+        const magRadius = magActive ? 9999 : ch.magnetRange;
+        for (let i = this.items.length - 1; i >= 0; i--) {
+            const it = this.items[i];
+            it.x -= this.currentSpeed * dt;
+            const dx = this.player.x - it.x;
+            const dy = (this.player.y - this.player.height * 0.5) - it.y;
+            const dist = Math.hypot(dx, dy);
+            if (magRadius > 0 && dist < magRadius && dist > 1 && it.x < this.width + 60) {
+                it.x += (dx / dist) * 860 * dt;
+                it.y += (dy / dist) * 860 * dt;
+            }
+            if (!it.collected && this.checkCircleRect(it.x, it.y, it.radius + 8, pBox)) {
+                it.collected = true;
+                this.collectItem(it);
+            }
+            if (it.collected || it.x < -80) this.items.splice(i, 1);
+        }
+
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+            this.particles[i].update(dt);
+            if (this.particles[i].life <= 0) this.particles.splice(i, 1);
+        }
+        for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+            this.floatingTexts[i].update(dt);
+            if (this.floatingTexts[i].life <= 0) this.floatingTexts.splice(i, 1);
+        }
+        if (this.screenShake > 0) this.screenShake -= dt;
+        this.updateHUD();
+    }
+
+    handlePitFall(groundY) {
+        this.hp = Math.max(0, this.hp - 25);
+        this.sound.playHit();
+        this.screenShake = 0.25;
+        if (this.hp <= 0) {
+            this.hp = 0;
+            this.updateHUD();
+            this.gameOver();
+            return;
+        }
+        this.player.y = groundY - 145;
+        this.player.vy = -260;
+        this.player.jumpCount = 1;
+        this.player.invincibleTimer = 1.8;
+        this.floatingTexts.push(new FloatingText(this.player.x, groundY - 120, '구멍 추락! -25 HP', '#f87171', 24));
+    }
+
+    collectItem(it) {
+        const ch = CHARACTERS[this.selectedChar];
+        const stage = STAGE_CONFIG[this.currentStage];
+        const dm = (this.player.doubleScoreTimer > 0 ? 2 : 1) * ch.scoreMult * stage.scoreMult;
+        const add = pts => { this.score += pts * dm; };
+
+        if (it.type === 'star') { add(300); this.sound.playItem(); }
+        else if (it.type === 'heart') { add(500); this.sound.playItem(); }
+        else if (it.type === 'gold_star') { add(1000); this.sound.playItem(); }
+        else if (it.type === 'drink') {
+            const heal = Math.round(25 * ch.healMult);
+            this.hp = Math.min(this.maxHp, this.hp + heal);
+            add(500); this.sound.playItem();
+            this.floatingTexts.push(new FloatingText(it.x, it.y - 12, `+${heal} HP`, '#60a5fa', 21));
+        } else if (it.type === 'magnet') {
+            this.player.magnetTimer = 7; add(600); this.sound.playItem();
+            this.floatingTexts.push(new FloatingText(it.x, it.y - 12, '자석!', '#60a5fa', 21));
+        } else if (it.type === 'giant') {
+            this.player.giantTimer = 6; add(600); this.sound.playItem();
+            this.floatingTexts.push(new FloatingText(it.x, it.y - 12, '거대화!', '#60a5fa', 21));
+        } else if (it.type === 'blast') {
+            this.player.blastTimer = 4.5; add(900); this.sound.playItem();
+            this.floatingTexts.push(new FloatingText(it.x, it.y - 12, '광속질주!', '#60a5fa', 22));
+        } else if (it.type === 'shield') {
+            this.player.shieldActive = true; add(600); this.sound.playItem();
+            this.floatingTexts.push(new FloatingText(it.x, it.y - 12, '보호막!', '#60a5fa', 21));
+        } else if (it.type === 'double_score') {
+            this.player.doubleScoreTimer = 7; add(700); this.sound.playItem();
+            this.floatingTexts.push(new FloatingText(it.x, it.y - 12, '점수 2배!', '#60a5fa', 21));
+        } else if (it.type === 'golden_key') {
+            add(2500); this.sound.playItem();
+            this.floatingTexts.push(new FloatingText(it.x, it.y - 12, '+2,500!', '#fde047', 22));
+        } else if (it.type === 'rainbow_candy') {
+            this.player.regenTimer = 5; add(600); this.sound.playItem();
+            this.floatingTexts.push(new FloatingText(it.x, it.y - 12, '자동 회복!', '#60a5fa', 21));
+        } else if (it.type === 'energy_can') {
+            this.hp = Math.min(this.maxHp, this.hp + 15);
+            this.player.boostTimer = 2.2; add(600); this.sound.playItem();
+            this.floatingTexts.push(new FloatingText(it.x, it.y - 12, '스피드 부스트!', '#60a5fa', 21));
+        } else if (it.type === 'clock_slow') {
+            this.player.slowTimer = 6; this.sound.playBadItem();
+            this.floatingTexts.push(new FloatingText(it.x, it.y - 12, '감속 주의!', '#f87171', 21));
+        } else if (it.type === 'feather') {
+            this.player.featherTimer = 6; this.sound.playBadItem();
+            this.floatingTexts.push(new FloatingText(it.x, it.y - 12, '가벼운 점프!', '#f87171', 21));
+        } else if (it.type === 'bonus_letter') {
+            this.collectedBonus[it.letterIdx] = true;
+            add(1000); this.sound.playItem(); this.updateBonusHUD();
+            this.floatingTexts.push(new FloatingText(it.x, it.y - 12, `BONUS [${it.letterChar}]`, '#fde047', 21));
+            if (this.collectedBonus.every(Boolean)) this.startBonusTime();
+        }
+    }
+
+    startBonusTime() {
+        this.isBonusTime = true;
+        this.bonusTimeTimer = 7.0;
+        this.obstacles = [];
+        this.holes = [];
+        this.items = [];
+        this.nextPatternX = this.player.x + 120;
+        this.sound.playClear();
+        this.sound.startBGM(true);
+        this.floatingTexts.push(new FloatingText(this.width / 2, this.height / 2 - 40, 'BONUS TIME!', '#fde047', 34));
+    }
+
+    endBonusTime() {
+        this.isBonusTime = false;
+        this.collectedBonus.fill(false);
+        this.updateBonusHUD();
+        this.obstacles = [];
+        this.holes = [];
+        this.items = [];
+        this.nextPatternX = this.width + 180;
+        this.player.invincibleTimer = 1.8;
+        this.sound.startBGM(false);
+    }
+
+    checkAABB(a, b) {
+        return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    }
+    checkCircleRect(cx, cy, cr, r) {
+        const nx = Math.max(r.x, Math.min(cx, r.x + r.w));
+        const ny = Math.max(r.y, Math.min(cy, r.y + r.h));
+        return (cx - nx) ** 2 + (cy - ny) ** 2 < cr ** 2;
+    }
+    spawnParticles(x, y, color, count, speed, shape = 'circle') {
+        for (let i = 0; i < count; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const s = (0.3 + Math.random() * 0.7) * speed;
+            this.particles.push(new Particle(x, y, color, 4 + Math.random() * 4, Math.cos(a) * s, Math.sin(a) * s - 60, 0.35 + Math.random() * 0.25, shape));
+        }
+    }
+
+    updateHUD() {
+        const s = STAGE_CONFIG[this.currentStage];
+        const pct = Math.max(0, Math.min(100, (this.hp / this.maxHp) * 100));
+        this.ui.hpFill.style.width = `calc(${pct}% - 20px)`;
+        this.ui.hpText.textContent = `${Math.ceil(this.hp)} / ${this.maxHp}`;
+        this.ui.scoreDisplay.textContent = Math.floor(this.score).toLocaleString();
+        this.ui.stageDisplay.textContent = `${s.icon} S${this.currentStage} · ${Math.floor(this.distance / 10)} / ${s.goalMeters}m`;
+
+        let b = '';
+        if (this.isBonusTime) b += `<div class="buff-pill positive">🌈 피버 ${this.bonusTimeTimer.toFixed(1)}s</div>`;
+        if (this.player.blastTimer > 0) b += `<div class="buff-pill positive">🚀 광속 ${this.player.blastTimer.toFixed(1)}s</div>`;
+        if (this.player.giantTimer > 0) b += `<div class="buff-pill positive">🔥 거대화 ${this.player.giantTimer.toFixed(1)}s</div>`;
+        if (this.player.magnetTimer > 0) b += `<div class="buff-pill positive">🧲 자석 ${this.player.magnetTimer.toFixed(1)}s</div>`;
+        if (this.player.doubleScoreTimer > 0) b += `<div class="buff-pill positive">x2 점수 ${this.player.doubleScoreTimer.toFixed(1)}s</div>`;
+        if (this.player.regenTimer > 0) b += `<div class="buff-pill positive">🍭 회복 ${this.player.regenTimer.toFixed(1)}s</div>`;
+        if (this.player.slowTimer > 0) b += `<div class="buff-pill negative">⏰ 감속 ${this.player.slowTimer.toFixed(1)}s</div>`;
+        if (this.player.featherTimer > 0) b += `<div class="buff-pill negative">↑ 가벼움 ${this.player.featherTimer.toFixed(1)}s</div>`;
+        this.ui.activeBuffs.innerHTML = b;
+    }
+
+    draw() {
+        const ctx = this.ctx;
+        ctx.save();
+        if (this.screenShake > 0) {
+            const m = this.screenShake * 20;
+            ctx.translate((Math.random() - 0.5) * m, (Math.random() - 0.5) * m);
+        }
+        this.drawBackground(ctx);
+        this.drawGround(ctx);
+        this.obstacles.forEach(o => this.drawObstacle(ctx, o));
+        this.items.forEach(it => this.drawItem(ctx, it));
+        if (this.player) this.player.draw(ctx, this.isBonusTime);
+        this.particles.forEach(p => p.draw(ctx));
+        this.floatingTexts.forEach(f => f.draw(ctx));
+        ctx.restore();
+    }
+
+    drawBackground(ctx) {
+        const w = this.width, h = this.height, gy = h - this.groundHeight;
+        const grad = ctx.createLinearGradient(0, 0, 0, gy);
+        if (this.isBonusTime) {
+            grad.addColorStop(0, '#c084fc'); grad.addColorStop(1, '#38bdf8');
+        } else if (this.currentStage === 2) {
+            grad.addColorStop(0, '#1e1b4b'); grad.addColorStop(1, '#312e81');
+        } else if (this.currentStage === 3) {
+            grad.addColorStop(0, '#bae6fd'); grad.addColorStop(1, '#e0f2fe');
+        } else {
+            grad.addColorStop(0, '#dbeafe'); grad.addColorStop(1, '#fce7f3');
+        }
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // 원경 도시 실루엣
+        ctx.fillStyle = this.currentStage === 2 ? 'rgba(15,23,42,0.55)' : 'rgba(100,116,139,0.28)';
+        for (let i = -1; i < 14; i++) {
+            const bx = i * 110 - (this.bgScroll1 % 110);
+            const bh = 85 + ((i * 37) % 4) * 32;
+            ctx.fillRect(bx, gy - bh, 84, bh);
+        }
+
+        // 반투명 안개 오버레이 (배경 채도/대비 낮춰 전경 시인성 강화)
+        ctx.fillStyle = this.currentStage === 2 ? 'rgba(15,23,42,0.26)' : 'rgba(255,255,255,0.28)';
+        ctx.fillRect(0, 0, w, gy);
+
+        // S1 벚꽃잎
+        if (this.currentStage === 1 && !this.isBonusTime) {
+            ctx.fillStyle = 'rgba(244,114,182,0.55)';
+            this.petals.forEach(p => {
+                ctx.beginPath();
+                ctx.ellipse(p.x, p.y, p.r, p.r * 0.55, p.x * 0.02, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+    }
+
+    drawGround(ctx) {
+        const groundY = this.height - this.groundHeight;
+        if (this.isBonusTime) {
+            ctx.fillStyle = 'rgba(255,255,255,0.88)';
+            for (let x = -this.groundScroll; x < this.width + 100; x += 72) {
+                ctx.beginPath();
+                ctx.arc(x, this.height - 45, 44, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            return;
+        }
+
+        ctx.save();
+        ctx.beginPath();
+        let curX = 0;
+        const sorted = [...this.holes].sort((a, b) => a.x - b.x);
+        for (const hole of sorted) {
+            if (hole.x > curX) ctx.rect(curX, groundY, hole.x - curX, this.groundHeight);
+            curX = Math.max(curX, hole.x + hole.w);
+        }
+        if (curX < this.width) ctx.rect(curX, groundY, this.width - curX, this.groundHeight);
+        ctx.clip();
+
+        if (this.currentStage === 2) {
+            ctx.fillStyle = '#0f172a'; ctx.fillRect(0, groundY, this.width, this.groundHeight);
+            ctx.fillStyle = '#a855f7'; ctx.fillRect(0, groundY, this.width, 6);
+            ctx.fillStyle = 'rgba(56,189,248,0.45)';
+            for (let x = -this.groundScroll; x < this.width + 80; x += 80) ctx.fillRect(x, groundY + 42, 42, 6);
+        } else if (this.currentStage === 3) {
+            ctx.fillStyle = '#e0f2fe'; ctx.fillRect(0, groundY, this.width, this.groundHeight);
+            ctx.fillStyle = '#0284c7'; ctx.fillRect(0, groundY, this.width, 6);
+            ctx.fillStyle = 'rgba(255,255,255,0.75)';
+            for (let x = -this.groundScroll; x < this.width + 80; x += 80) {
+                ctx.beginPath(); ctx.arc(x + 20, groundY + 44, 24, 0, Math.PI * 2); ctx.fill();
+            }
+        } else {
+            ctx.fillStyle = '#334155'; ctx.fillRect(0, groundY, this.width, this.groundHeight);
+            ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, groundY, this.width, 6);
+            ctx.fillStyle = 'rgba(255,255,255,0.35)';
+            for (let x = -this.groundScroll; x < this.width + 80; x += 80) ctx.fillRect(x, groundY + 42, 42, 6);
+        }
+        ctx.restore();
+    }
+
+    drawObstacle(ctx, o) {
+        ctx.save();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3;
+        if (o.type === 'cone') {
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath();
+            ctx.moveTo(o.x + o.w / 2, o.y);
+            ctx.lineTo(o.x + o.w, o.y + o.h);
+            ctx.lineTo(o.x, o.y + o.h);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+        } else if (o.type === 'barricade' || o.type === 'caution') {
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(o.x, o.y, o.w, o.h); ctx.strokeRect(o.x, o.y, o.w, o.h);
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(o.x + 6, o.y + o.h * 0.4, o.w - 12, 10);
+        } else if (o.type === 'spring') {
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(o.x, o.y, o.w, o.h); ctx.strokeRect(o.x, o.y, o.w, o.h);
+        } else if (o.type === 'spike_trap') {
+            ctx.fillStyle = '#ef4444';
+            for (let i = 0; i < 3; i++) {
+                const sx = o.x + i * (o.w / 3);
+                ctx.beginPath();
+                ctx.moveTo(sx, o.y + o.h);
+                ctx.lineTo(sx + o.w / 6, o.y);
+                ctx.lineTo(sx + o.w / 3, o.y + o.h);
+                ctx.closePath(); ctx.fill(); ctx.stroke();
+            }
+        } else if (o.type === 'mud_trap') {
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(o.x, o.y, o.w, o.h); ctx.strokeRect(o.x, o.y, o.w, o.h);
+        } else if (o.type === 'manhole') {
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(o.x, o.y + 12, o.w, o.h - 12);
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(o.x, o.y, o.w, 12); ctx.strokeRect(o.x, o.y, o.w, 12);
+        } else if (o.type === 'sign' || o.type === 'branch') {
+            ctx.fillStyle = o.type === 'sign' ? '#ef4444' : '#713f12';
+            ctx.fillRect(o.x, 0, o.w, o.h); ctx.strokeRect(o.x, 0, o.w, o.h);
+        } else if (o.type === 'lamp') {
+            ctx.fillStyle = '#475569';
+            ctx.fillRect(o.x + 8, o.y, 18, o.h); ctx.strokeRect(o.x + 8, o.y, 18, o.h);
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath(); ctx.arc(o.x + 17, o.y + 10, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else if (o.type === 'mailbox') {
+            ctx.fillStyle = '#dc2626';
+            ctx.fillRect(o.x, o.y, o.w, o.h); ctx.strokeRect(o.x, o.y, o.w, o.h);
+        } else if (o.type === 'drone' || o.type === 'pigeon') {
+            ctx.fillStyle = o.type === 'drone' ? '#ef4444' : '#64748b';
+            ctx.beginPath(); ctx.roundRect(o.x, o.y, o.w, o.h, 12); ctx.fill(); ctx.stroke();
+        } else {
+            ctx.fillStyle = '#92400e';
+            ctx.fillRect(o.x, o.y, o.w, o.h); ctx.strokeRect(o.x, o.y, o.w, o.h);
+        }
+        ctx.restore();
+    }
+
+    drawItem(ctx, it) {
+        ctx.save();
+        ctx.translate(it.x, it.y);
+        const isNeg = it.type === 'clock_slow' || it.type === 'feather';
+        const isPower = ['drink', 'magnet', 'giant', 'blast', 'shield', 'double_score', 'golden_key', 'rainbow_candy', 'energy_can', 'clock_slow', 'feather'].includes(it.type);
+
+        // 고시인성 원형 배지 (긍정=파랑, 부정=빨강, 일반=다크 백킹)
+        ctx.fillStyle = isPower ? (isNeg ? '#dc2626' : '#2563eb') : 'rgba(15,23,42,0.82)';
+        ctx.strokeStyle = isPower ? '#ffffff' : '#f8fafc';
+        ctx.lineWidth = isPower ? 3 : 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, it.radius + (isPower ? 3 : 2), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        if (it.type === 'star' || it.type === 'gold_star') {
+            ctx.fillStyle = it.type === 'gold_star' ? '#facc15' : '#38bdf8';
+            drawStar(ctx, 0, 0, 5, 11, 5);
+        } else if (it.type === 'heart') {
+            ctx.fillStyle = '#fb7185';
+            ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('❤', 0, 1);
+        } else if (it.type === 'feather') {
+            drawFeatherIcon(ctx, 13);
+        } else if (it.type === 'bonus_letter') {
+            ctx.fillStyle = '#fde047';
+            ctx.font = 'bold 18px Jua'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(it.letterChar, 0, 1);
+        } else {
+            const map = {
+                drink: '🥤', magnet: '🧲', giant: '🔥', blast: '🚀',
+                shield: '🛡️', double_score: 'x2', golden_key: '🔑',
+                rainbow_candy: '🍭', energy_can: '🥫', clock_slow: '⏰'
+            };
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 17px Jua, sans-serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(map[it.type] || '★', 0, 1);
+        }
+        ctx.restore();
+    }
+
+    loop(now) {
+        const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+        this.lastTime = now;
+        this.update(dt);
+        this.draw();
+        requestAnimationFrame(t => this.loop(t));
+    }
+}
+
+window.onload = function () {
+    new GirlRunGame();
+};
+</script>
+</body>
+</html>
