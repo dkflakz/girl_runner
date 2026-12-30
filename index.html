@@ -4,11 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>소녀 달리기 - Girl Runner | 무료 달리기 웹게임</title>
-  <meta name="description" content="벚꽃길부터 무지개 궁전까지 20개 스테이지를 점프와 슬라이드로 달리는 무료 웹게임. 캐릭터 4명 중 골라 설치 없이 바로 플레이하세요." />
+  <meta name="description" content="벚꽃길부터 무지개 궁전까지 20개 스테이지를 다양한 아이템과 피버 타임으로 신나게 달리는 무료 웹게임. 캐릭터 4명 중 골라 설치 없이 바로 플레이하세요." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="PLAY ARCADE LAB" />
   <meta property="og:title" content="소녀 달리기 - Girl Runner | 무료 달리기 웹게임" />
-  <meta property="og:description" content="벚꽃길부터 무지개 궁전까지 20개 스테이지를 점프와 슬라이드로 달리는 무료 웹게임. 캐릭터 4명 중 골라 설치 없이 바로 플레이하세요." />
+  <meta property="og:description" content="벚꽃길부터 무지개 궁전까지 20개 스테이지를 다양한 아이템과 피버 타임으로 신나게 달리는 무료 웹게임. 캐릭터 4명 중 골라 설치 없이 바로 플레이하세요." />
   <meta property="og:url" content="https://dkflakz.github.io/girl_runner/" />
   <meta property="og:image" content="https://dkflakz.github.io/assets/thumbs/girl-runner.webp" />
     <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
@@ -575,6 +575,11 @@
         }
 
         .coin-i { display: inline-block; width: .95em; height: .95em; border-radius: 50%; background: radial-gradient(circle, #fde68a 0 35%, #facc15 38% 62%, #b45309 66%); vertical-align: -.12em; }
+        .hud-row-2 { justify-content: flex-start; }
+        .fever-wrap { display: flex; align-items: center; gap: 8px; width: 190px; padding: 4px 10px; border-radius: 14px; border: 2px solid rgba(255,255,255,.7); background: rgba(15,23,42,.62); color: #fff; font-size: 13px; }
+        .fever-track { flex: 1; height: 10px; border-radius: 8px; background: rgba(255,255,255,.2); overflow: hidden; }
+        #fever-fill { height: 100%; width: 0; border-radius: 8px; background: linear-gradient(90deg, #f43f5e, #facc15, #34d399, #38bdf8, #a78bfa); }
+        .fever-wrap.on { border-color: #fde047; box-shadow: 0 0 14px #fde047; }
         /* 새 화면 배치 */
         html, body { height: 100dvh; }
         #game-wrapper { max-width: 1280px; max-height: 800px; }
@@ -686,7 +691,7 @@
                         <div id="progress-fill" class="progress-fill"></div>
                     </div>
                 </div>
-                <div id="active-buffs" class="active-buffs"></div>
+                <div id="fever-wrap" class="fever-wrap"><span>피버</span><div class="fever-track"><div id="fever-fill"></div></div></div><div id="active-buffs" class="active-buffs"></div>
             </div>
         </div>
 
@@ -793,7 +798,7 @@ const CHAR_CONFIG = {
 };
 // drain: 1초에 줄어드는 체력, hit: 부딪힐 때, healEvery: 회복 음료가 나오는 간격(구간 수), rest: 구간 사이 쉬는 시간
 const DIFF_CONFIG = {
-    easy:   { label: '쉬움',   speedMult: 0.86, drain: 0.55, hit: 13, healEvery: 6,  rest: 0.30, scoreMult: 0.8 },
+    easy:   { label: '쉬움',   speedMult: 0.86, drain: 0.55, hit: 16, healEvery: 6,  rest: 0.30, scoreMult: 0.8 },
     normal: { label: '보통',   speedMult: 1.00, drain: 1.1, hit: 19, healEvery: 8,  rest: 0.10, scoreMult: 1.0 },
     hard:   { label: '어려움', speedMult: 1.13, drain: 1.35, hit: 26, healEvery: 9, rest: 0.00, scoreMult: 1.4 }
 };
@@ -832,13 +837,14 @@ const SHOP = [
     { id: 'hp',    icon: '❤️', name: '튼튼 체력',   desc: '최대 체력 +8',         cost: [60, 130, 240, 400, 650] },
     { id: 'heal',  icon: '🥤', name: '달콤 음료',   desc: '회복량 +4',            cost: [50, 110, 200, 340, 550] },
     { id: 'power', icon: '⏱️', name: '오래오래',    desc: '아이템 시간 +10%',     cost: [50, 110, 200, 340, 550] },
-    { id: 'coin',  icon: '<i class="coin-i"></i>', name: '반짝 지갑',   desc: '스테이지 끝에 코인 +10%', cost: [80, 170, 300, 480, 750] }
+    { id: 'coin',  icon: '<i class="coin-i"></i>', name: '반짝 지갑',   desc: '스테이지 끝에 코인 +10%', cost: [80, 170, 300, 480, 750] },
+    { id: 'fever', icon: '🌈', name: '신나는 피버', desc: '피버 게이지가 더 빨리 참', cost: [70, 150, 270, 440, 700] }
 ];
-const save = { wallet: 0, unlocked: 1, stars: {}, best: {}, up: { hp: 0, heal: 0, power: 0, coin: 0 }, char: 'hana', diff: 'normal', muted: false, total: 0 };
+const save = { wallet: 0, unlocked: 1, stars: {}, best: {}, up: { hp: 0, heal: 0, power: 0, coin: 0, fever: 0 }, char: 'hana', diff: 'normal', muted: false, total: 0 };
 function loadSave() {
     try {
         const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
-        if (s) { Object.assign(save, s); save.up = Object.assign({ hp: 0, heal: 0, power: 0, coin: 0 }, s.up); }
+        if (s) { Object.assign(save, s); save.up = Object.assign({ hp: 0, heal: 0, power: 0, coin: 0, fever: 0 }, s.up); }
         const old = parseInt(localStorage.getItem('girlRunnerBestScore') || '0', 10);
         if (old > save.total) save.total = old;
     } catch (e) {}
@@ -923,7 +929,7 @@ class SoundManager {
         [523, 659, 784, 1046, 1318].forEach((f, i) => setTimeout(() => this.tone(f, 'triangle', 0.18, 0.15), i * 90));
     }
 
-    startBGM(stage) {
+    startBGM(stage, fast) {
         this.stopBGM();
         this.stage = stage || this.stage || 1;
         if (this.muted || !this.ctx) return;
@@ -942,7 +948,7 @@ class SoundManager {
             if (f > 0) this.tone(f, 'triangle', 0.11, 0.04);
             if (this.step % 4 === 0) this.tone(notes[Math.floor(this.step / 8) % 2 * 8] * key / 4, 'sine', 0.2, 0.06);
             this.step++;
-        }, 182 - k * 2);
+        }, fast ? 118 : 182 - k * 2);
     }
 
     stopBGM() {
@@ -1025,7 +1031,8 @@ class GirlPlayer {
         this.normalW = 54; this.normalH = 82; this.slideW = 72; this.slideH = 42;
         this.jumpCount = 0; this.isSliding = false; this.wantSlide = false;
         this.animTime = 0; this.runPhase = 0; this.slideTime = 0; this.standTime = 9; this.airTime = 0; this.flip = 0;
-        this.invincibleTimer = 0; this.giantTimer = 0; this.blastTimer = 0; this.magnetTimer = 0; this.shield = 0; this.scaleNow = 1;
+        this.invincibleTimer = 0; this.giantTimer = 0; this.blastTimer = 0; this.magnetTimer = 0; this.shield = 0;
+        this.goldTimer = 0; this.wingTimer = 0; this.doubleTimer = 0; this.boardTimer = 0; this.petTimer = 0; this.rainTimer = 0; this.feverTimer = 0; this.scaleNow = 1;
     }
     get scale() { return this.giantTimer > 0 ? 1.7 : 1; }
     get low() { return this.isSliding && this.jumpCount === 0; }
@@ -1036,7 +1043,14 @@ class GirlPlayer {
         return { x: this.x - this.width / 2 + px, y: this.y - this.height + py, w: this.width - px * 2, h: this.height - py * 1.4 };
     }
     jump(sound) {
-        if (this.jumpCount >= 2 || this.blastTimer > 0) return false;
+        if (this.blastTimer > 0) return false;
+        if (this.feverTimer > 0 || this.wingTimer > 0) {
+            // 날개나 피버일 때는 누를 때마다 계속 날아오름
+            this.isSliding = false; this.jumpCount = 1; this.airTime = 0; this.flip = 0; this.vy = -470;
+            sound.playJump(true);
+            return true;
+        }
+        if (this.jumpCount >= 2) return false;
         const dbl = this.jumpCount === 1;
         this.isSliding = false;
         this.vy = (dbl ? -JUMP2 : -JUMP1) * this.config.jumpBoost;
@@ -1062,7 +1076,7 @@ class GirlPlayer {
         this.groundY = groundY;
         this.animTime += dt; this.runPhase += dt * (8.5 + speed / 130); this.slideTime += dt; this.standTime += dt; this.airTime += dt;
         this.scaleNow += (this.scale - this.scaleNow) * Math.min(1, dt * 12);
-        for (const k of ['invincibleTimer', 'giantTimer', 'magnetTimer']) if (this[k] > 0) this[k] -= dt;
+        for (const k of ['invincibleTimer', 'giantTimer', 'magnetTimer', 'goldTimer', 'wingTimer', 'doubleTimer', 'boardTimer', 'petTimer', 'rainTimer', 'feverTimer']) if (this[k] > 0) this[k] -= dt;
         if (this.blastTimer > 0) {
             this.blastTimer -= dt;
             this.y += (groundY - 95 - this.y) * 8 * dt;
@@ -1071,8 +1085,10 @@ class GirlPlayer {
             if (this.blastTimer <= 0) this.invincibleTimer = Math.max(this.invincibleTimer, 1.3);
             return;
         }
-        this.vy += GRAV * dt;
+        const fly = this.feverTimer > 0 || this.wingTimer > 0;
+        this.vy += GRAV * (fly ? 0.52 : 1) * dt;
         this.y += this.vy * dt;
+        if (fly && this.y < groundY - 290) { this.y = groundY - 290; this.vy = Math.max(0, this.vy); }
         if (this.jumpCount === 2) this.flip = Math.min(1, this.airTime / 0.42);
         if (hasFloor && this.y >= groundY && this.vy >= 0 && this.y < groundY + 40) {
             const landed = this.jumpCount > 0;
@@ -1089,6 +1105,7 @@ class GirlPlayer {
             if (this.vy > 60) return FR.fall;
             return this.airTime < 0.12 ? FR.takeoff : FR.rise;
         }
+        if (this.boardTimer > 0 && !this.isSliding) return FR.fall;
         if (this.isSliding) return this.slideTime < 0.07 ? FR.slideIn : FR.slide;
         if (this.standTime < 0.09) return FR.slideOut;
         return FR.run[Math.floor(this.runPhase) % 4];
@@ -1114,6 +1131,17 @@ class GirlPlayer {
         const pulse = (Math.sin(this.animTime * 8) + 1) / 2;
         if (this.magnetTimer > 0) { ctx.strokeStyle = `rgba(56,189,248,${0.4 + pulse * 0.45})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, -46, 54 + pulse * 10, 0, Math.PI * 2); ctx.stroke(); }
         if (this.shield > 0) { ctx.fillStyle = 'rgba(125,211,252,0.22)'; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, -46, 62, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+        if (this.goldTimer > 0) { ctx.fillStyle = `rgba(250,204,21,${0.3 + pulse * 0.25})`; ctx.beginPath(); ctx.arc(0, -46, 58, 0, Math.PI * 2); ctx.fill(); }
+        if (this.wingTimer > 0 || this.feverTimer > 0) for (const s of [-1, 1]) {
+            ctx.save(); ctx.translate(-10, -58); ctx.rotate(-0.5 + s * 0.35 + Math.sin(this.animTime * 16) * 0.35);
+            ctx.fillStyle = s < 0 ? 'rgba(219,234,254,.95)' : '#ffffff'; ctx.strokeStyle = '#93c5fd'; ctx.lineWidth = 2;
+            for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(-26 + i * 5, i * 9 - 6, 28 - i * 6, 8, 0.25, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+            ctx.restore();
+        }
+        if (this.boardTimer > 0) {
+            ctx.fillStyle = '#7c3aed'; ctx.beginPath(); ctx.roundRect(-40, -3, 82, 8, 5); ctx.fill();
+            ctx.fillStyle = '#facc15'; [-24, 26].forEach(x => { ctx.beginPath(); ctx.arc(x, 8, 6, 0, Math.PI * 2); ctx.fill(); });
+        }
         const a = ATLAS[this.config.id], f = this.frame();
         if (a && a.ok) {
             const k = 96 / BODY, w = CELL_W * k, h = CELL_H * k, sx = (f % 4) * CELL_W, sy = Math.floor(f / 4) * CELL_H;
@@ -1181,6 +1209,7 @@ const PATTERNS = [
 
 /* ===== 7. 게임 ===== */
 const $ = id => document.getElementById(id);
+const JELLY = ['#f472b6', '#4ade80', '#60a5fa', '#fb923c', '#c084fc'];
 const IS_TOUCH = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
 const HINT = { low: '점프!', ceil: '슬라이드!', hole: '점프!', tall: '두 번 점프!', bird: '슬라이드!', ball: '점프!', widehole: '두 번 점프!', mover: '내려오면 점프!', long: '점프!', longceil: '길게 슬라이드!' };
 const POWER = {
@@ -1188,8 +1217,28 @@ const POWER = {
     magnet: { icon: '🧲', bg: '#0284c7', time: 7,   text: '자석!' },
     giant:  { icon: '🔥', bg: '#f97316', time: 6,   text: '거대화! 다 부숴요' },
     blast:  { icon: '🚀', bg: '#f43f5e', time: 3.6, text: '광속 질주!' },
-    shield: { icon: '🛡️', bg: '#6366f1', text: '방패! 한 번 막아 줘요' }
+    shield: { icon: '🛡️', bg: '#6366f1', text: '방패! 한 번 막아 줘요' },
+    gold:   { icon: '💰', bg: '#ca8a04', time: 6,   text: '황금 손! 부딪히면 코인' },
+    wing:   { icon: '🕊️', bg: '#38bdf8', time: 6,   text: '날개! 계속 누르면 날아요' },
+    board:  { icon: '🛹', bg: '#7c3aed', time: 5,   text: '보드! 다 뚫고 달려요' },
+    pet:    { icon: '🐶', bg: '#b45309', time: 9,   text: '강아지가 길을 뚫어 줘요' },
+    double: { icon: '×2', bg: '#db2777', time: 9,   text: '점수 두 배!' },
+    rain:   { icon: '🍬', bg: '#0d9488', time: 4.5, text: '젤리 비가 내려요!' },
+    bomb:   { icon: '💣', bg: '#334155', text: '펑! 싹 쓸었어요' },
+    box:    { icon: '🎁', bg: '#e11d48', text: '' }
 };
+const TIMED = ['blast', 'board', 'giant', 'gold', 'wing', 'pet', 'magnet', 'double', 'rain'];
+// 상자에서도 나올 수 있는 아이템과 나오는 비율
+const POOL = { magnet: 3, giant: 3, blast: 2, shield: 2, gold: 3, wing: 3, board: 3, pet: 3, double: 2, rain: 3, bomb: 2, box: 3 };
+const FEVER_TIME = 7;
+// 피버 타임 하늘에 그려지는 젤리 모양
+const SHAPES = [
+    ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'],
+    ['...X...', '..XXX..', 'XXXXXXX', '.XXXXX.', '.XX.XX.', 'X.....X'],
+    ['..XXX..', '.X...X.', 'X.X.X.X', 'X.....X', 'X.XXX.X', '.XXXXX.'],
+    ['XX......XX......XX', '..XX..XX..XX..XX..', '....XX......XX....'],
+    ['X..X..X..X..X..X', 'X..X..X..X..X..X', 'X..X..X..X..X..X', 'X..X..X..X..X..X']
+];
 class GirlRunnerGame {
     constructor() {
         loadSave();
@@ -1201,7 +1250,7 @@ class GirlRunnerGame {
         this.selectedChar = save.char;
         this.selectedDiff = save.diff;
         this.selectedStage = Math.min(save.unlocked, LAST_STAGE);
-        this.baseSpeed = 435;
+        this.baseSpeed = 470;
         this.time = 0; this.scroll = 0; this.shake = 0;
         this.obstacles = []; this.items = []; this.holes = []; this.particles = []; this.texts = []; this.weather = [];
         this.hudCache = {};
@@ -1375,12 +1424,13 @@ class GirlRunnerGame {
         this.obstacles = []; this.items = []; this.holes = []; this.particles = []; this.texts = [];
         this.currentSpeed = this.speedNow();
         this.nextX = this.playerX + this.currentSpeed * 1.7;
-        this.patternIdx = 0; this.sinceHeal = 0; this.sincePower = 3; this.lastPat = [];
+        this.patternIdx = 0; this.sinceHeal = 0; this.sincePower = 2; this.lastPat = []; this.lastPower = [];
+        this.fever = 0; this.feverX = 0; this.petWait = 0; this.rainWait = 0; this.maxCombo = 0; this.feverOn = false;
         this.resetWeather();
     }
     speedNow() {
         const st = STAGE_CONFIG[this.selectedStage], d = DIFF_CONFIG[this.selectedDiff];
-        return Math.min(720, this.baseSpeed + st.speedAdd + this.meters * 0.012) * d.speedMult;
+        return Math.min(740, this.baseSpeed + st.speedAdd + this.meters * 0.012) * d.speedMult;
     }
     async startGame() {
         if (this.starting) return;
@@ -1436,7 +1486,7 @@ class GirlRunnerGame {
         if (clear) {
             this.sound.playClear();
             for (let i = 0; i < 5; i++) this.burst(this.width * (0.2 + i * 0.15), this.groundY - 180, ['#f43f5e', '#facc15', '#38bdf8', '#34d399', '#a78bfa'][i], 14, 320);
-            $('clear-subtitle').textContent = `${n}탄 ${st.name} 완주!`;
+            $('clear-subtitle').textContent = `${n}탄 ${st.name} 완주! 최고 ${this.maxCombo} 콤보`;
             $('clear-stars').innerHTML = [1, 2, 3].map(i => `<span class="${i <= stars ? 'on' : ''}">★</span>`).join('');
             $('clear-hits').textContent = this.hits === 0 ? '한 번도 안 부딪힘!' : `${this.hits}번`;
             $('clear-score').textContent = p(score) + '점' + (isBest ? ' 🎉 최고' : '');
@@ -1461,14 +1511,17 @@ class GirlRunnerGame {
     builder(x0, v) {
         const g = this, gy = this.groundY, X = t => x0 + t * v;
         const ob = o => g.obstacles.push(Object.assign({ bx: o.x, lead: 0, smashed: false, seed: Math.random() * 9 }, o));
-        const item = (t, h, type) => g.items.push({ x: X(t), y: gy - h, type, r: type === 'jelly' || type === 'coin' ? 14 : 21 });
+        const item = (t, h, type) => {
+            if (type === 'coin' && h > 150 && Math.random() < 0.4) type = 'star';
+            g.items.push({ x: X(t), y: gy - h, type, r: POWER[type] ? 21 : 14, c: Math.floor(Math.random() * 5) });
+        };
         // 두 번 점프했을 때 실제로 지나가는 길
         const h2 = u => u < -0.2 ? JUMP1 * (u + 0.5) - GRAV / 2 * (u + 0.5) ** 2 : 127 + JUMP2 * (u + 0.2) - GRAV / 2 * (u + 0.2) ** 2;
         return {
             item,
             low: (t, w = 0, h = 54) => { const W = Math.max(46, w * v); ob({ type: 'low', x: X(t) - W / 2, y: gy - h, w: W, h }); },
             tall: t => ob({ type: 'tall', x: X(t) - 25, y: gy - 148, w: 50, h: 148 }),
-            ceil: (t, d) => ob({ type: 'ceil', x: X(t), y: -400, w: d * v, h: gy - 54 + 400 }),
+            ceil: (t, d) => ob({ type: 'ceil', x: X(t), y: gy - 182, w: d * v, h: 128 }),
             hole: (t, d) => g.holes.push({ x: X(t), w: d * v }),
             bird: t => ob({ type: 'bird', x: X(t) - 24, y: gy - 92, w: 48, h: 40, lead: 0.3 }),
             ball: t => ob({ type: 'ball', x: X(t) - 24, y: gy - 48, w: 48, h: 48, lead: 0.32 }),
@@ -1491,7 +1544,45 @@ class GirlRunnerGame {
         for (const p of pool) { r -= w(p); if (r <= 0) return p; }
         return pool[0];
     }
+    pickPower() {
+        const ks = Object.keys(POOL).filter(k => !this.lastPower.includes(k));
+        let r = Math.random() * ks.reduce((a, k) => a + POOL[k], 0), got = ks[0];
+        for (const k of ks) { r -= POOL[k]; if (r <= 0) { got = k; break; } }
+        this.lastPower = [got, ...this.lastPower].slice(0, 4);
+        return got;
+    }
+    spawnFever() {
+        while (this.feverX < this.width + 200) {
+            const s = SHAPES[Math.floor(Math.random() * SHAPES.length)], c = Math.floor(Math.random() * 5), top = this.groundY - 90 - s.length * 34 - Math.random() * 40;
+            s.forEach((row, j) => [...row].forEach((ch, i) => { if (ch === 'X') this.items.push({ x: this.feverX + i * 34, y: top + j * 34, type: (i + j) % 4 ? 'jelly' : 'coin', r: 14, c }); }));
+            for (let i = 0; i < s[0].length; i += 2) this.items.push({ x: this.feverX + i * 34, y: this.groundY - 30, type: 'coin', r: 14, c });
+            this.feverX += s[0].length * 34 + 60;
+        }
+    }
+    startFever() {
+        const pl = this.player;
+        this.fever = 0; this.feverOn = true; pl.feverTimer = FEVER_TIME; pl.blastTimer = 0; pl.giantTimer = 0; pl.boardTimer = 0;
+        this.clearObstacles(false); this.holes = []; this.items = this.items.filter(i => i.x < pl.x + 200 || i.type === 'drink');
+        this.obstacles = this.obstacles.filter(o => o.smashed);
+        this.feverX = pl.x + 420;
+        pl.isSliding = false; pl.jumpCount = 1; pl.vy = -520; pl.airTime = 0; pl.flip = 0;
+        this.banner = { a: '피버 타임!', t: 2 }; this.shake = 0.15;
+        this.sound.playClear(); this.sound.startBGM(this.selectedStage, true);
+    }
+    endFever() {
+        this.feverOn = false;
+        this.player.invincibleTimer = Math.max(this.player.invincibleTimer, 1.6);
+        this.nextX = this.player.x + Math.max(this.width * 0.75, this.speedNow() * 1.5);
+        this.sound.startBGM(this.selectedStage);
+    }
+    clearObstacles(pay) {
+        for (const o of this.obstacles) if (!o.smashed && o.x < this.width + 20) {
+            o.smashed = true; o.life = 0.7; this.burst(o.x + o.w / 2, o.y + o.h / 2, '#f59e0b', 10, 260);
+            if (pay) for (let i = 0; i < 4; i++) this.items.push({ x: o.x + i * 26, y: this.groundY - 60 - (i % 2) * 40, type: 'coin', r: 14, c: 0 });
+        }
+    }
     spawn() {
+        if (this.feverOn) { this.spawnFever(); return; }
         const d = DIFF_CONFIG[this.selectedDiff], n = this.selectedStage;
         while (this.nextX < this.width + 500) {
             const v = this.speedNow(), p = this.pickPattern(), b = this.builder(this.nextX, v);
@@ -1506,7 +1597,8 @@ class GirlRunnerGame {
             // 회복 음료는 정해진 간격으로, 체력이 적으면 조금 더 빨리
             const need = this.hp < this.maxHp * 0.35 ? d.healEvery - 2 : d.healEvery;
             if (this.sinceHeal >= need) { b.item(len + 0.12, 60, 'drink'); len += 0.3; this.sinceHeal = 0; }
-            else if (this.sincePower >= 9) { b.item(len + 0.12, 60, ['magnet', 'giant', 'blast', 'shield'][Math.floor(Math.random() * 4)]); len += 0.3; this.sincePower = 0; }
+            else if (this.sincePower >= 3) { b.item(len + 0.12, Math.random() < 0.4 ? 150 : 60, this.pickPower()); len += 0.3; this.sincePower = 0; }
+            else { b.item(len + 0.02, 30, 'jelly'); b.item(len + 0.12, 30, 'jelly'); b.item(len + 0.22, 30, 'jelly'); }
             this.nextX += (len + d.rest + Math.max(0.08, 0.42 - n * 0.02)) * v;
         }
     }
@@ -1516,12 +1608,13 @@ class GirlRunnerGame {
         this.time += dt;
         if (this.state !== 'PLAYING') { this.updateEffects(dt, 0); return; }
         const ch = CHAR_CONFIG[this.selectedChar], st = STAGE_CONFIG[this.selectedStage], d = DIFF_CONFIG[this.selectedDiff], pl = this.player;
-        this.currentSpeed = this.speedNow() * (pl.blastTimer > 0 ? 1.7 : 1);
-        const move = this.currentSpeed * dt, mult = ch.scoreMult * st.scoreMult * d.scoreMult;
+        this.currentSpeed = this.speedNow() * (pl.blastTimer > 0 ? 1.7 : pl.feverTimer > 0 ? 1.35 : pl.boardTimer > 0 ? 1.3 : 1);
+        const move = this.currentSpeed * dt, mult = ch.scoreMult * st.scoreMult * d.scoreMult * (pl.doubleTimer > 0 ? 2 : 1) * (1 + Math.min(this.combo, 200) / 200);
         this.mult = mult;
         this.meters += move / 14; this.score += move * mult; this.scroll += move; this.nextX -= move;
         if (this.meters >= st.goalMeters) { this.meters = st.goalMeters; this.updateHUD(); this.finish(true); return; }
-        this.hp -= d.drain * ch.drainMult * dt;
+        if (!this.feverOn) this.hp -= d.drain * ch.drainMult * dt;
+        this.feverX -= move;
 
         let floor = true;
         for (let i = this.holes.length - 1; i >= 0; i--) {
@@ -1529,18 +1622,31 @@ class GirlRunnerGame {
             if (pl.x > h.x + 14 && pl.x < h.x + h.w - 14) floor = false;
             if (h.x + h.w < -120) this.holes.splice(i, 1);
         }
-        const wasGiant = pl.giantTimer > 0;
+        if (pl.boardTimer > 0) floor = true;
+        const wasGiant = pl.giantTimer > 0 || pl.boardTimer > 0 || pl.goldTimer > 0 || pl.wingTimer > 0;
         if (pl.update(dt, this.groundY, floor, this.currentSpeed)) this.burst(pl.x, pl.y, '#ffffff', 5, 90);
-        if (wasGiant && pl.giantTimer <= 0) pl.invincibleTimer = Math.max(pl.invincibleTimer, 1);
+        if (wasGiant && pl.giantTimer <= 0 && pl.boardTimer <= 0 && pl.goldTimer <= 0 && pl.wingTimer <= 0) pl.invincibleTimer = Math.max(pl.invincibleTimer, 1);
         if (pl.isSliding && pl.jumpCount === 0 && Math.random() < 0.5) this.puff(pl.x - 30, pl.y - 3, st.ground);
         if (pl.y > this.groundY + 130) {
             this.hurt('구멍에 빠졌어요!');
             pl.y = this.groundY - 150; pl.vy = -260; pl.jumpCount = 1; pl.airTime = 1; pl.isSliding = false; pl.invincibleTimer = 1.6;
         }
         if (pl.blastTimer > 0 && Math.random() < 0.6) this.puff(pl.x - 28, pl.y - 40 + (Math.random() - 0.5) * 34, ['#f43f5e', '#facc15', '#38bdf8', '#a78bfa'][Math.floor(Math.random() * 4)]);
+        if (this.feverOn && pl.feverTimer <= 0) this.endFever();
+        if (pl.boardTimer > 0 && Math.random() < 0.6) this.puff(pl.x - 38, this.groundY - 4, '#fde047');
+        if (pl.rainTimer > 0 && (this.rainWait -= dt) <= 0) {
+            this.rainWait = 0.07;
+            this.items.push({ x: pl.x + 120 + Math.random() * this.width * 0.8, y: this.groundY - 420, vy: 330 + Math.random() * 160, type: Math.random() < 0.35 ? 'coin' : 'jelly', r: 14, c: Math.floor(Math.random() * 5) });
+        }
+        // 강아지는 앞에 있는 장애물을 하나씩 물어서 치워 줌
+        this.petWait -= dt;
+        if (pl.petTimer > 0 && this.petWait <= 0) {
+            const o = this.obstacles.find(o => !o.smashed && o.x > pl.x && o.x < pl.x + 170);
+            if (o) { this.petWait = 1; o.smashed = true; o.life = 0.7; this.score += 800 * mult; this.sound.playSmash(); this.burst(o.x + o.w / 2, this.groundY - 50, '#fbbf24', 12, 240); this.text(o.x + 20, this.groundY - 130, '멍!', '#fde68a', 26); }
+        }
         this.spawn();
 
-        const box = pl.getHitbox(), smash = pl.giantTimer > 0 || pl.blastTimer > 0;
+        const box = pl.getHitbox(), smash = pl.giantTimer > 0 || pl.blastTimer > 0 || pl.boardTimer > 0 || pl.goldTimer > 0;
         for (let i = this.obstacles.length - 1; i >= 0; i--) {
             const o = this.obstacles[i];
             o.bx -= move;
@@ -1553,7 +1659,8 @@ class GirlRunnerGame {
                 if (smash) {
                     o.smashed = true; o.life = 0.7; this.score += 1200 * mult; this.shake = 0.12; this.sound.playSmash();
                     this.burst(pl.x + 40, Math.max(o.y, this.groundY - 120) + 20, '#f59e0b', 12, 240);
-                    this.text(pl.x + 70, this.groundY - 120, '와장창!', '#fde047', 22);
+                    if (pl.goldTimer > 0) { this.coins += 5; this.sound.playCoin(); this.text(pl.x + 70, this.groundY - 120, '코인 +5', '#fde047', 25); }
+                    else this.text(pl.x + 70, this.groundY - 120, ['와장창!', '콰광!', '뿌셔!'][Math.floor(Math.random() * 3)], '#fde047', 24);
                 } else if (pl.invincibleTimer <= 0) { this.hurt('아야!'); pl.invincibleTimer = Math.max(pl.invincibleTimer, 1.4); }
             }
             if (o.x + o.w < -160) this.obstacles.splice(i, 1);
@@ -1562,6 +1669,7 @@ class GirlRunnerGame {
         const pull = pl.magnetTimer > 0 || pl.blastTimer > 0, cy = pl.y - pl.height / 2;
         for (let i = this.items.length - 1; i >= 0; i--) {
             const it = this.items[i]; it.x -= move;
+            if (it.vy) { it.y += it.vy * dt; if (it.y > this.groundY - 32) { it.y = this.groundY - 32; it.vy = 0; } }
             // 회복 음료는 가까이만 가도 끌려옴
             if ((pull && it.x < pl.x + 420 && it.x > -60) || (it.type === 'drink' && Math.abs(it.x - pl.x) < 150)) {
                 const dx = pl.x - it.x, dy = cy - it.y, q = Math.hypot(dx, dy) || 1;
@@ -1571,6 +1679,7 @@ class GirlRunnerGame {
             if ((it.x - kx) ** 2 + (it.y - ky) ** 2 < (it.r + 10) ** 2) { this.items.splice(i, 1); this.collect(it, mult, ch.buffMult); }
             else if (it.x < -80) this.items.splice(i, 1);
         }
+        if (this.fever >= 1 && !this.feverOn) this.startFever();
         this.updateEffects(dt, move);
         if (this.hp <= 0) { this.hp = 0; this.updateHUD(); this.finish(false); return; }
         this.updateHUD();
@@ -1581,23 +1690,38 @@ class GirlRunnerGame {
         this.shake = 0.22; this.combo = 0; this.sound.playHit();
         if (pl.shield > 0) { pl.shield--; this.text(pl.x + 30, this.groundY - 120, '방패가 막았어요!', '#a5b4fc', 22); this.burst(pl.x, this.groundY - 45, '#a5b4fc', 14, 220); return; }
         const n = DIFF_CONFIG[this.selectedDiff].hit;
-        this.hits++; this.hp -= n;
+        this.hits++; this.hp -= n; this.fever = Math.max(0, this.fever - 0.15);
         this.burst(pl.x, this.groundY - 45, '#f43f5e', 14, 220);
         this.text(pl.x + 30, this.groundY - 120, `${msg} -${n}`, '#fb7185', 23);
     }
     collect(it, mult, buff) {
         const pl = this.player, w = POWER[it.type];
-        if (it.type === 'jelly') { this.score += 320 * mult; this.sound.playJelly(this.combo++); this.burst(it.x, it.y, '#f472b6', 4, 100); return; }
-        if (it.type === 'coin') { this.coins++; this.score += 240 * mult; this.sound.playCoin(); this.burst(it.x, it.y, '#facc15', 4, 100); return; }
+        if (!w) {
+            const n = it.type === 'star' ? 6 : 1;
+            if (it.type === 'coin' || pl.goldTimer > 0) { this.coins += it.type === 'star' ? 3 : 1; this.score += 240 * mult; this.sound.playCoin(); }
+            else { this.score += 320 * n * mult; this.sound.playJelly(this.combo); }
+            this.burst(it.x, it.y, it.type === 'coin' ? '#facc15' : JELLY[it.c || 0], n > 1 ? 10 : 3, n > 1 ? 200 : 100);
+            this.combo++; this.maxCombo = Math.max(this.maxCombo, this.combo); this.comboPop = 0.18;
+            if (this.combo % 50 === 0) { this.text(pl.x + 90, this.groundY - 190, `${this.combo} 콤보!`, '#f9a8d4', 32); this.coins += 5; }
+            if (!this.feverOn) { this.fever += n * (1 + save.up.fever * 0.08) / 85; }
+            return;
+        }
         this.sound.playHeal(); this.burst(it.x, it.y, w.bg, 12, 160);
         if (it.type === 'drink') {
             const n = Math.round(Math.min(this.maxHp - this.hp, 22 + save.up.heal * 4));
             this.hp = Math.min(this.maxHp, this.hp + 22 + save.up.heal * 4);
             this.text(it.x + 20, it.y - 20, `체력 +${n}`, '#6ee7b7', 23); return;
         }
-        if (it.type === 'shield') pl.shield = 1;
-        else pl[it.type + 'Timer'] = w.time * buff * (1 + save.up.power * 0.1);
-        this.text(it.x + 60, it.y - 24, w.text, '#fef08a', 23);
+        let k = it.type, pre = '';
+        if (k === 'box') {
+            if (Math.random() < 0.2) { this.coins += 30; this.sound.playCoin(); this.text(pl.x + 110, this.groundY - 170, '대박! 코인 +30', '#fde047', 30); return; }
+            const ks = Object.keys(POOL).filter(x => x !== 'box'); k = ks[Math.floor(Math.random() * ks.length)]; pre = '상자에서 ';
+        }
+        const v = POWER[k];
+        if (k === 'shield') pl.shield = 1;
+        else if (k === 'bomb') { this.clearObstacles(true); this.shake = 0.3; this.sound.playSmash(); }
+        else pl[k + 'Timer'] = v.time * buff * (1 + save.up.power * 0.1);
+        this.text(pl.x + 130, this.groundY - 170, pre + v.text, '#fef08a', 27);
     }
 
     /* ---------- 효과 ---------- */
@@ -1613,6 +1737,7 @@ class GirlRunnerGame {
         for (const t of this.texts) { t.y -= 58 * dt; t.life -= dt; }
         this.particles = this.particles.filter(p => p.life > 0); this.texts = this.texts.filter(t => t.life > 0);
         if (this.shake > 0) this.shake -= dt;
+        if (this.comboPop > 0) this.comboPop -= dt;
         if (this.banner && (this.banner.t -= dt) <= 0) this.banner = null;
         const fx = STAGE_CONFIG[this.selectedStage].fx, up = fx === 'bubble' || fx === 'ember', still = fx === 'star' || fx === 'spark';
         for (const w of this.weather) {
@@ -1632,7 +1757,9 @@ class GirlRunnerGame {
         set('sc', Math.floor(this.score / 10) * 10, v => { $('score-display').textContent = v.toLocaleString(); });
         set('co', this.coins, v => { $('coin-display').textContent = v; });
         set('di', Math.floor(this.meters / 10) * 10, v => { $('dist-text').textContent = `${v.toLocaleString()}m / ${st.goalMeters.toLocaleString()}m`; $('progress-fill').style.width = `${v / st.goalMeters * 100}%`; });
-        const b = ['blast', 'giant', 'magnet'].filter(k => pl[k + 'Timer'] > 0).map(k => `<div class="buff-pill" style="background:${POWER[k].bg}">${POWER[k].icon} ${Math.ceil(pl[k + 'Timer'])}초</div>`).join('') + (pl.shield ? `<div class="buff-pill" style="background:${POWER.shield.bg}">🛡️</div>` : '');
+        set('fv', this.feverOn ? Math.ceil(pl.feverTimer / FEVER_TIME * 50) * 2 : Math.floor(this.fever * 50) * 2, v => { $('fever-fill').style.width = v + '%'; });
+        set('fo', this.feverOn, v => { $('fever-wrap').classList.toggle('on', v); });
+        const b = TIMED.filter(k => pl[k + 'Timer'] > 0).map(k => `<div class="buff-pill" style="background:${POWER[k].bg}">${POWER[k].icon} ${Math.ceil(pl[k + 'Timer'])}초</div>`).join('') + (pl.shield ? `<div class="buff-pill" style="background:${POWER.shield.bg}">🛡️</div>` : '');
         set('bf', b, v => { $('active-buffs').innerHTML = v; });
     }
 
@@ -1642,6 +1769,15 @@ class GirlRunnerGame {
         ctx.setTransform(k, 0, 0, k, 0, 0);
         if (this.shake > 0) ctx.translate((Math.random() - 0.5) * this.shake * 40, (Math.random() - 0.5) * this.shake * 40);
         this.drawBackground(ctx);
+        const pf = this.player && this.state !== 'START' ? this.player : null;
+        if (pf && pf.feverTimer > 0) {
+            const g = ctx.createLinearGradient(0, 0, this.width, this.groundY), h = this.time * 90;
+            for (let i = 0; i <= 5; i++) g.addColorStop(i / 5, `hsla(${(h + i * 60) % 360},95%,68%,.62)`);
+            ctx.globalAlpha = Math.min(1, pf.feverTimer * 2); ctx.fillStyle = g; ctx.fillRect(-20, -20, this.width + 40, this.groundY + 20); ctx.globalAlpha = 1;
+        }
+        if (pf && (pf.feverTimer > 0 || pf.blastTimer > 0 || pf.boardTimer > 0)) for (let i = 0; i < 14; i++) {
+            const w = this.width + 300, x = w - ((this.scroll * (1.5 + i % 3 * 0.4) + i * 173) % w) - 150; D.box(ctx, x, this.groundY * (0.12 + (i * 0.37) % 0.85), 90 + i % 4 * 30, 3, 'rgba(255,255,255,.55)', 2);
+        }
         this.drawGround(ctx);
         if (this.state === 'START') return;
         this.obstacles.forEach(o => { if (o.x < this.width + 40) this.drawObstacle(ctx, o); });
@@ -1651,7 +1787,12 @@ class GirlRunnerGame {
             // 어두운 스테이지에서 캐릭터가 묻히지 않게 뒤에 은은한 빛
             if (STAGE_CONFIG[this.selectedStage].dark) { const x = this.player.x, y = this.player.y - 46, g = ctx.createRadialGradient(x, y, 10, x, y, 84); g.addColorStop(0, 'rgba(255,255,255,.42)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(x - 84, y - 84, 168, 168); }
             this.player.draw(ctx);
+            if (this.player.petTimer > 0) {
+                const p = this.player, dash = Math.max(0, this.petWait) * 60, x = p.x + 62 + dash, y = this.groundY - 24 - Math.abs(Math.sin(this.time * 13)) * 12;
+                D.dot(ctx, x, y, 23, 'rgba(255,255,255,.8)'); this.emoji(ctx, '🐶', x, y, 36);
+            }
         }
+        if (this.combo >= 10 && this.state === 'PLAYING') this.label(ctx, `${this.combo} 콤보`, this.width - 80, this.groundY - 330, 25 + Math.max(0, this.comboPop || 0) * 40, this.combo >= 100 ? '#fde047' : '#ffffff', 0.95);
         for (const p of this.particles) { ctx.globalAlpha = p.life / p.max; D.dot(ctx, p.x, p.y, p.r, p.color); }
         ctx.globalAlpha = 1;
         for (const t of this.texts) this.label(ctx, t.t, t.x, t.y, t.size, t.color, Math.min(1, t.life * 2));
@@ -1759,9 +1900,10 @@ class GirlRunnerGame {
     }
     drawItem(ctx, it) {
         const b = Math.sin(this.time * 5 + it.x * 0.01) * 2.5, y = it.y + b;
-        if (it.type === 'jelly') { D.dot(ctx, it.x, y, 13.5, '#ffffff'); D.dot(ctx, it.x, y, 11, '#f472b6'); D.dot(ctx, it.x - 4, y - 4, 3.4, 'rgba(255,255,255,.75)'); }
+        if (it.type === 'jelly') { D.dot(ctx, it.x, y, 13.5, '#ffffff'); D.dot(ctx, it.x, y, 11, JELLY[it.c || 0]); if (it.c === 1 || it.c === 3) { D.dot(ctx, it.x - 8, y - 10, 5, JELLY[it.c]); D.dot(ctx, it.x + 8, y - 10, 5, JELLY[it.c]); } D.dot(ctx, it.x - 4, y - 4, 3.4, 'rgba(255,255,255,.75)'); }
         else if (it.type === 'coin') { const s = Math.abs(Math.cos(this.time * 3 + it.x * 0.004)) * 0.45 + 0.55; ctx.save(); ctx.translate(it.x, y); ctx.scale(s, 1); D.dot(ctx, 0, 0, 14, '#b45309'); D.dot(ctx, 0, 0, 11.5, '#facc15'); D.dot(ctx, 0, 0, 7, '#fde68a'); ctx.restore(); }
-        else { const w = POWER[it.type]; D.dot(ctx, it.x, y, 26 + Math.sin(this.time * 6) * 2, 'rgba(255,255,255,.4)'); D.dot(ctx, it.x, y, 22, '#ffffff'); D.dot(ctx, it.x, y, 19, w.bg); this.emoji(ctx, w.icon, it.x, y, 23); }
+        else if (it.type === 'star') { ctx.save(); ctx.translate(it.x, y); ctx.rotate(Math.sin(this.time * 4) * 0.3); for (const [r, c] of [[23, '#ffffff'], [18, '#fb923c']]) { ctx.fillStyle = c; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i & 1 ? r * 0.55 : r; ctx.lineTo(Math.cos(a) * q, Math.sin(a) * q); } ctx.fill(); } ctx.restore(); }
+        else { const w = POWER[it.type]; D.dot(ctx, it.x, y, 26 + Math.sin(this.time * 6) * 2, 'rgba(255,255,255,.4)'); D.dot(ctx, it.x, y, 22, '#ffffff'); D.dot(ctx, it.x, y, 19, w.bg); if (it.type === 'double') { ctx.font = '21px Jua, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffffff'; ctx.fillText('×2', it.x, y + 1); } else this.emoji(ctx, w.icon, it.x, y, 23); }
     }
     loop(now) {
         const dt = Math.max(0, Math.min(0.05, (now - this.lastTime) / 1000));
