@@ -841,22 +841,32 @@ const STAGE_CONFIG = {
 // 캐릭터별 이미지 사전 로딩(프리로드) 캐시
 const CHAR_ASSET_CACHE = {};
 
-function loadImageWithPromise(src) {
-    return new Promise(resolve => {
-        const img = new Image();
-        img.loaded = false;
+function createPreloadedImage(src, perImageTimeoutMs = 1000) {
+    const img = new Image();
+    img.loaded = false;
+
+    const promise = new Promise(resolve => {
         let settled = false;
         const finish = (ok) => {
             if (settled) return;
             settled = true;
-            img.loaded = ok;
+            img.loaded = ok && img.naturalWidth > 0;
             resolve(img);
         };
-        img.onload = () => finish(true);
+        img.onload = () => {
+            if (typeof img.decode === 'function') {
+                img.decode().catch(() => {}).finally(() => finish(true));
+            } else {
+                finish(true);
+            }
+        };
         img.onerror = () => finish(false);
+        setTimeout(() => finish(img.complete && img.naturalWidth > 0), perImageTimeoutMs);
         img.src = src;
         if (img.complete && img.naturalWidth > 0) finish(true);
     });
+
+    return { img, promise };
 }
 
 function preloadCharacterAssets(charId) {
@@ -875,7 +885,7 @@ function preloadCharacterAssets(charId) {
 
     const tasks = [];
 
-    // 개별 프레임 이미지 프리로드
+    // 개별 프레임 이미지 즉시 등록 및 프리로드
     const frameKeys = [
         ['run', config.runFrames],
         ['jump', config.jumpFrames],
@@ -884,11 +894,9 @@ function preloadCharacterAssets(charId) {
     frameKeys.forEach(([key, list]) => {
         if (!Array.isArray(list)) return;
         list.forEach((src, idx) => {
-            tasks.push(
-                loadImageWithPromise(src).then(img => {
-                    entry.frameSets[key][idx] = img;
-                })
-            );
+            const { img, promise } = createPreloadedImage(src, 1000);
+            entry.frameSets[key][idx] = img;
+            tasks.push(promise);
         });
     });
 
@@ -897,22 +905,26 @@ function preloadCharacterAssets(charId) {
         ['run', 'jump', 'slide'].forEach(key => {
             const src = config.sprites[key];
             if (!src) return;
-            tasks.push(
-                loadImageWithPromise(src).then(img => {
-                    entry.sheets[key] = img;
-                })
-            );
+            const { img, promise } = createPreloadedImage(src, 1000);
+            entry.sheets[key] = img;
+            tasks.push(promise);
         });
     }
 
-    // 모든 이미지 로딩 완료 또는 최대 2초 타임아웃 대기
+    // 모든 이미지 로딩 완료 또는 최대 1.2초 후 무조건 ready 처리 (게임 시작 차단 방지)
     const allDone = Promise.all(tasks).then(() => {
         entry.ready = true;
         return entry;
     });
-    const timeout = new Promise(resolve => setTimeout(() => resolve(entry), 2000));
+    const timeout = new Promise(resolve => setTimeout(() => {
+        entry.ready = true;
+        resolve(entry);
+    }, 1200));
 
-    entry.promise = Promise.race([allDone, timeout]);
+    entry.promise = Promise.race([allDone, timeout]).catch(() => {
+        entry.ready = true;
+        return entry;
+    });
     CHAR_ASSET_CACHE[charId] = entry;
     return entry.promise;
 }
@@ -931,13 +943,15 @@ class SoundManager {
     }
 
     init() {
-        if (!this.ctx) {
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (AudioCtx) this.ctx = new AudioCtx();
-        }
-        if (this.ctx && this.ctx.state === 'suspended') {
-            this.ctx.resume();
-        }
+        try {
+            if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) this.ctx = new AudioCtx();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+                this.ctx.resume().catch(() => {});
+            }
+        } catch (e) {}
     }
 
     toggleMute() {
@@ -1180,7 +1194,7 @@ class GirlPlayer {
         }
 
         const action = this.getActionKey();
-        const loadedFrames = (this.frameSets[action] || []).filter(img => img.loaded && img.naturalWidth > 0);
+        const loadedFrames = (this.frameSets[action] || []).filter(img => img && img.loaded && img.naturalWidth > 0);
         const sheet = this.sheets[action];
 
         if (loadedFrames.length > 0) {
@@ -1479,8 +1493,8 @@ class GirlRunnerGame {
         this.resizeCanvas();
         this.ui.startBest.textContent = this.bestScore.toLocaleString();
 
-        // 시작 화면에서 모든 캐릭터 이미지 백그라운드 사전 로딩
-        Object.keys(CHAR_CONFIG).forEach(id => preloadCharacterAssets(id));
+        // 시작 화면에서 현재 선택된 캐릭터 이미지만 우선 사전 로딩
+        preloadCharacterAssets(this.selectedChar);
 
         this.lastTime = performance.now();
         requestAnimationFrame(t => this.loop(t));
@@ -1568,7 +1582,7 @@ class GirlRunnerGame {
             window.addEventListener('mousemove', e => {
                 if (!isDown) return;
                 const dy = e.clientY - startY;
-                if (Math.abs(dy) > 4) moved = true;
+                if (Math.abs(dy) > 12) moved = true;
                 card.scrollTop = startScroll - dy;
             });
 
@@ -1708,15 +1722,20 @@ class GirlRunnerGame {
         if (this.isLoadingAssets) return;
         this.sound.init();
 
-        // 선택한 캐릭터의 이미지가 아직 로딩 중이면 완료될 때까지 대기
+        // 선택한 캐릭터의 이미지가 아직 로딩 중이면 최대 1.2초 대기 후 무조건 시작
         const startBtn = document.getElementById('start-btn');
-        const origText = startBtn ? startBtn.textContent : '';
+        const origText = startBtn ? startBtn.textContent : '달리기 시작! 🏃‍♀️';
         if (!CHAR_ASSET_CACHE[this.selectedChar] || !CHAR_ASSET_CACHE[this.selectedChar].ready) {
             this.isLoadingAssets = true;
             if (startBtn) startBtn.textContent = '캐릭터 불러오는 중... ⏳';
-            await preloadCharacterAssets(this.selectedChar);
-            if (startBtn) startBtn.textContent = origText;
-            this.isLoadingAssets = false;
+            try {
+                await preloadCharacterAssets(this.selectedChar);
+            } catch (e) {
+                // 이미지가 없어도 폴백 캐릭터로 정상 시작
+            } finally {
+                if (startBtn) startBtn.textContent = origText;
+                this.isLoadingAssets = false;
+            }
         }
 
         this.state = 'PLAYING';
