@@ -574,6 +574,7 @@
             .stat-badge { font-size: 14px; padding: 3px 9px; }
         }
 
+        .coin-i { display: inline-block; width: .95em; height: .95em; border-radius: 50%; background: radial-gradient(circle, #fde68a 0 35%, #facc15 38% 62%, #b45309 66%); vertical-align: -.12em; }
         /* 새 화면 배치 */
         html, body { height: 100dvh; }
         #game-wrapper { max-width: 1280px; max-height: 800px; }
@@ -668,7 +669,7 @@
 
                 <div class="stats-group">
                     <div class="stat-badge stage">🚩 <span id="stage-display">1스테이지</span></div>
-                    <div class="stat-badge coin"><span aria-hidden="true">🪙</span> <span id="coin-display">0</span></div>
+                    <div class="stat-badge coin"><span aria-hidden="true"><i class="coin-i"></i></span> <span id="coin-display">0</span></div>
                     <div class="stat-badge score"><span aria-hidden="true">⭐</span> <span id="score-display">0</span></div>
                 </div>
 
@@ -704,7 +705,7 @@
         <div class="modal-card">
             <div class="home-scroll">
                 <h1 class="game-title" style="font-weight:400">소녀 달리기</h1>
-                <div class="home-stat"><span>🪙 <b id="home-wallet">0</b></span><span>⭐ <b id="home-stars">0 / 60</b></span><span>최고 <b id="start-best-score">0</b>점</span></div>
+                <div class="home-stat"><span><i class="coin-i"></i> <b id="home-wallet">0</b></span><span>⭐ <b id="home-stars">0 / 60</b></span><span>최고 <b id="start-best-score">0</b>점</span></div>
                 <div class="section-title"><span>캐릭터</span></div>
                 <div id="char-grid" class="char-grid"></div>
                 <div class="section-title"><span>스테이지</span><small style="color:#475569">완주하면 다음 탄이 열려요</small></div>
@@ -727,7 +728,7 @@
     <div id="shop-screen" class="modal-screen hidden">
         <div class="modal-card" style="max-width: 480px;">
             <div class="game-title" style="font-size: 32px;">상점</div>
-            <div class="home-stat"><span>🪙 <b id="shop-wallet">0</b></span></div>
+            <div class="home-stat"><span><i class="coin-i"></i> <b id="shop-wallet">0</b></span></div>
             <div id="shop-list"></div>
             <button id="shop-close-btn" class="primary-btn secondary-btn" style="margin-top:14px">닫기</button>
         </div>
@@ -831,7 +832,7 @@ const SHOP = [
     { id: 'hp',    icon: '❤️', name: '튼튼 체력',   desc: '최대 체력 +8',         cost: [60, 130, 240, 400, 650] },
     { id: 'heal',  icon: '🥤', name: '달콤 음료',   desc: '회복량 +4',            cost: [50, 110, 200, 340, 550] },
     { id: 'power', icon: '⏱️', name: '오래오래',    desc: '아이템 시간 +10%',     cost: [50, 110, 200, 340, 550] },
-    { id: 'coin',  icon: '🪙', name: '반짝 지갑',   desc: '스테이지 끝에 코인 +10%', cost: [80, 170, 300, 480, 750] }
+    { id: 'coin',  icon: '<i class="coin-i"></i>', name: '반짝 지갑',   desc: '스테이지 끝에 코인 +10%', cost: [80, 170, 300, 480, 750] }
 ];
 const save = { wallet: 0, unlocked: 1, stars: {}, best: {}, up: { hp: 0, heal: 0, power: 0, coin: 0 }, char: 'hana', diff: 'normal', muted: false, total: 0 };
 function loadSave() {
@@ -1270,7 +1271,7 @@ class GirlRunnerGame {
         $('shop-list').innerHTML = SHOP.map(s => {
             const lv = save.up[s.id], max = lv >= s.cost.length, c = s.cost[lv];
             return `<div class="shop-row"><span class="shop-icon">${s.icon}</span><span class="shop-info"><b>${s.name}</b><small>${s.desc}</small><span class="shop-dots">${s.cost.map((_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</span></span>
-                <button class="shop-buy" data-buy="${s.id}" ${max || save.wallet < c ? 'disabled' : ''}>${max ? '완료' : '🪙 ' + c}</button></div>`;
+                <button class="shop-buy" data-buy="${s.id}" ${max || save.wallet < c ? 'disabled' : ''}>${max ? '완료' : '<i class="coin-i"></i> ' + c}</button></div>`;
         }).join('');
     }
     buy(id) {
@@ -1439,7 +1440,7 @@ class GirlRunnerGame {
             $('clear-stars').innerHTML = [1, 2, 3].map(i => `<span class="${i <= stars ? 'on' : ''}">★</span>`).join('');
             $('clear-hits').textContent = this.hits === 0 ? '한 번도 안 부딪힘!' : `${this.hits}번`;
             $('clear-score').textContent = p(score) + '점' + (isBest ? ' 🎉 최고' : '');
-            $('clear-coins').textContent = `🪙 +${p(earned)}`;
+            $('clear-coins').innerHTML = `<i class="coin-i"></i> +${p(earned)}`;
             $('next-stage-btn').classList.toggle('hidden', n >= LAST_STAGE);
             $('next-stage-btn').textContent = opened ? `🔓 ${n + 1}탄 열렸어요! 달리기` : `${n + 1}탄 달리기`;
             $('clear-tip').textContent = n >= LAST_STAGE ? '마지막 스테이지까지 완주했어요. 정말 대단해요!' : stars < 3 ? '한 번 이하로 부딪히면 별 3개예요.' : '별 3개! 완벽해요.';
@@ -1449,7 +1450,7 @@ class GirlRunnerGame {
             $('gameover-subtitle').textContent = `${n}탄 ${st.name} · ${Math.floor(this.meters / st.goalMeters * 100)}% 달렸어요`;
             $('final-score').textContent = p(score) + '점' + (isBest ? ' 🎉 최고' : '');
             $('final-dist').textContent = `${p(Math.floor(this.meters))}m / ${p(st.goalMeters)}m`;
-            $('final-coins').textContent = `🪙 +${p(earned)}`;
+            $('final-coins').innerHTML = `<i class="coin-i"></i> +${p(earned)}`;
             const can = SHOP.some(s => save.up[s.id] < s.cost.length && save.wallet >= s.cost[save.up[s.id]]);
             $('shop-over-btn').textContent = can ? '🛍️ 상점에서 강해지기' : '🛍️ 상점';
             this.show('gameover-screen');
